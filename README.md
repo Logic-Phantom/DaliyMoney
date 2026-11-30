@@ -19,6 +19,9 @@
 ```text
 DaliyMoney/
 ├── app.json · eas.json              # Expo 설정 · EAS Build 프로필(development / preview=APK / production=AAB)
+├── assets/
+│   ├── brand/                       # 앱 아이콘·적응형(전경·모노크롬)·스플래시·로고
+│   └── reference/                   # 디자인 기준 시안 · 앱 아이콘 원본
 ├── plugins/withDailyRollPrivacy.js  # 릴리스 INTERNET 권한 제거, 클라우드 백업·기기 이전 제외
 ├── modules/dailyroll-native/        # Expo 로컬 모듈 (Kotlin) — 계산·파싱·저장의 진실의 원천
 │   ├── src/index.ts                 # JS 타입·바인딩
@@ -38,8 +41,10 @@ DaliyMoney/
 │   ├── app/                         # expo-router 화면: (tabs) 홈·리포트·설정, onboarding, expense/new, vault,
 │   │                                #   transaction/[id], tools/parser, exclusions
 │   ├── lib/                         # format(금액·문구), useNative(포커스·복귀·onChange 자동 갱신)
-│   └── ui/                          # 디자인 토큰·공용 컴포넌트
+│   └── ui/                          # theme.ts(디자인 토큰·라이트/다크) · components.tsx(버튼·타일·토글 카드·슬라이더 등)
+├── scripts/android-build.ps1        # 로컬 Gradle 실행(테스트·Lint용, JDK/SDK 경로 지정)
 ├── tools/core-jvm/                  # 코어 Kotlin 을 Android SDK 없이 테스트하는 독립 Gradle 빌드
+├── .github/workflows/ci.yml         # 푸시마다 코어 테스트 + typecheck·lint·Jest
 ├── tests/                           # Jest
 └── docs/                            # PLANNING_NOTES(설계 결정), TESTING(검증 기록·실기기 QA)
 ```
@@ -72,6 +77,17 @@ npx eas-cli build -p android --profile production   # Play 제출용 AAB
 EAS 프로젝트 `@lcm2/dailyroll` 이 `app.json` 에 연결되어 있고 서명 키스토어는 EAS 서버(원격 자격 증명)에 있다.
 Expo Go 에서는 네이티브 모듈이 없어 동작하지 않는다. Windows 로컬 APK 빌드는 서드파티 C++ 경로 길이(260자) 제한으로 실패하므로 APK 는 EAS 로 만든다.
 
+## APK 설치 방법 (갤럭시)
+
+DailyRoll 은 결제 알림을 읽기 위해 '알림 접근' 권한을 선언한다. 이 권한 때문에 브라우저·메신저·파일 앱으로 받은 APK 는
+**Google Play 프로텍트(사기 방지 강화)** 나 **삼성 자동 차단기**가 "민감한 정보를 요청할 수 있음"으로 설치를 막을 수 있다.
+
+1. **권장 — PC에서 USB(adb)로 설치**: 휴대폰 `설정 > 보안 및 개인정보 보호 > 자동 차단기` 끄기 → 개발자 옵션의 `USB 디버깅` 켜기 → PC 연결 후
+   `C:\Android\Sdk\platform-tools\adb.exe install -r <APK 경로>`. 설치 후 자동 차단기·USB 디버깅은 다시 켜도 된다.
+2. 휴대폰에서 직접 설치하려면 Play 스토어 `Play 프로텍트 > 설정 > 앱 검사`를 잠시 끄고 설치한 뒤 바로 다시 켠다(보안 기능을 끄는 일이므로 사용자 판단).
+3. 설치 후 알림 접근을 켤 때 '제한된 설정' 안내가 나오면 `설정 > 애플리케이션 > DailyRoll > ⋮ > 제한된 설정 허용` 후 다시 켠다.
+4. 근본 해결: Google Play 내부 테스트 트랙 배포(개발자 계정 필요, 로드맵 '출시 준비' 참고).
+
 ## 지원 범위
 
 - Android 8.0(API 26) 이상, 우선 검증 기기 Samsung Galaxy / One UI
@@ -93,6 +109,19 @@ Expo Go 에서는 네이티브 모듈이 없어 동작하지 않는다. Windows 
 | 정기구독 D-3 알림 · 내보내기/가져오기 | ⏳ 미구현(스키마만 준비) |
 
 ## 작업 내역
+
+### 요약 (커밋 순)
+
+| 날짜 | 커밋 | 내용 |
+|---|---|---|
+| 2026-11-27 | `60a4bc5` | 프로젝트 구조·아키텍처 초기 구현: Expo + Kotlin 모듈, 예산 엔진·원장, 알림 파서·중복 처리, SQLite, 리스너, 위젯, 화면, CI |
+| 2026-11-27 | `0843d4e` | EAS 프로젝트 `@lcm2/dailyroll` 연결, 줄바꿈 규칙 |
+| 2026-11-27 | `cc029d0` | 저장소 Robolectric 통합 테스트 17개, gesture-handler 자동 링크 제외, 미사용 알림 권한 제거, 첫 EAS APK 빌드 결과 기록 |
+| 2026-11-27 | `208760f` · `f4793d4` | README 결과 표 정리, 현재 상태·로드맵, `eas:production` 스크립트 |
+| 2026-11-30 | `1faf10a` | 브랜드 디자인 시안 적용: 전체 화면·위젯 리디자인, 앱 아이콘·스플래시 |
+| 2026-11-30 | `35a7068` | 디자인 적용 작업 내역·검증 결과 기록, 디자인 적용 APK 빌드 |
+
+EAS 빌드 기록: 첫 빌드 `662d91a6`(2026-11-27), 디자인 적용 빌드 `dabbbc3f`(2026-11-30) — https://expo.dev/accounts/lcm2/projects/dailyroll/builds
 
 ### 2026-11-30 — 브랜드 디자인 시안 적용
 
