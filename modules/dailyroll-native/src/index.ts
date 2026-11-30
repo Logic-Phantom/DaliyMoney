@@ -37,8 +37,6 @@ export interface Status {
   listenerStateChangedAt: number | null;
   trackingStart: string | null;
   reviewCount: number;
-  developerMode: boolean;
-  sdkInt: number;
   today: string;
 }
 
@@ -78,7 +76,6 @@ export interface Transaction {
   budgetInclusion: BudgetInclusion;
   partialCancel: boolean;
   mergedSources: string[];
-  isSimulated: boolean;
   userEdited: boolean;
 }
 
@@ -118,12 +115,14 @@ export interface MonthReport {
 }
 
 export interface Settings {
-  dailyAllowance: number;
-  allowanceHistory: { effectiveFrom: string; amount: number }[];
+  /** 이번 달 적용 중인 한 달 예산(기본 500,000원) */
+  monthlyBudget: number;
+  /** 오늘 쌓이는 하루치(월 예산 ÷ 그 달 일수, 원 단위 끝수는 날짜별로 나눠 맞춤) */
+  todayShare: number;
+  daysInMonth: number;
   rewardName: string;
   rewardUnitPrice: number;
   hideWidgetAmounts: boolean;
-  developerMode: boolean;
 }
 
 export interface ExclusionRule {
@@ -138,20 +137,6 @@ export interface TransactionEdit {
   type?: TransactionType;
   occurredAt?: number;
 }
-
-export interface ParseTestResult {
-  result: 'PAYMENT' | 'IGNORED' | 'NEEDS_REVIEW';
-  amount: number | null;
-  transactionType: TransactionType | null;
-  merchantName: string | null;
-  occurredAt: number | null;
-  confidence: ParseConfidence;
-  reasons: ReviewReason[];
-  partialCancel: boolean;
-  autoApplicable: boolean;
-}
-
-export type SimulationKind = 'APPROVE' | 'CANCEL_FULL' | 'CANCEL_PARTIAL' | 'REFUND' | 'SAME_AMOUNT_TWICE' | 'FIXED_COST';
 
 export interface DailyRollNative {
   getStatus(): Promise<Status>;
@@ -171,10 +156,9 @@ export interface DailyRollNative {
   vaultDeposit(amount: number, requestKey: string): Promise<void>;
   vaultWithdraw(amount: number, requestKey: string): Promise<void>;
   getSettings(): Promise<Settings>;
-  setDailyAllowance(amount: number): Promise<Settings>;
+  setMonthlyBudget(amount: number): Promise<Settings>;
   setReward(name: string, price: number): Promise<Settings>;
   setHideWidgetAmounts(hide: boolean): Promise<Settings>;
-  setDeveloperMode(enabled: boolean): Promise<Settings>;
   listExclusionRules(): Promise<ExclusionRule[]>;
   addExclusionRule(keyword: string): Promise<void>;
   setExclusionRuleEnabled(id: number, enabled: boolean): Promise<void>;
@@ -183,9 +167,6 @@ export interface DailyRollNative {
   applyExclusionReapply(): Promise<number>;
   wipeAllData(): Promise<void>;
   refreshWidgets(): Promise<void>;
-  testParse(sourcePackage: string, title: string | null, text: string): Promise<ParseTestResult>;
-  knownSources(): Promise<{ packageName: string; label: string }[]>;
-  simulate(kind: SimulationKind, amount: number, merchant: string): Promise<string[]>;
   addListener(event: 'onChange', listener: () => void): EventSubscription;
 }
 

@@ -82,7 +82,7 @@ class NotificationDateAndDedupTest {
         StoredTransaction(id, pkg, key, amount, TransactionType.APPROVED, merchant, at, ReviewStatus.CONFIRMED, BudgetInclusion.AUTO_INCLUDED, cardHint = card)
 
     private val bank = NotificationSourceRegistry.KAKAOBANK
-    private val wallet = NotificationSourceRegistry.SAMSUNG_WALLET
+    private val wallet = NotificationSourceRegistry.SAMSUNG_MESSAGES // 다른 출처(문자)
 
     @Test fun `같은 알림 재게시는 저장하지 않음`() {
         val d = NotificationDeduplicator.decide(bank, "K1", parsed(8_500, "스타벅스"), listOf(stored(1, bank, "K1", 8_500, "스타벅스")))
@@ -99,14 +99,45 @@ class NotificationDateAndDedupTest {
         assertEquals(DedupDecision.MergeWith(1), d)
     }
 
-    @Test fun `다른 출처, 가맹점 없으면 중복 의심`() {
+    @Test fun `문자와 앱 푸시 - 가맹점이 없어도 후보가 하나면 병합`() {
         val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, null), listOf(stored(1, bank, "K1", 4_500, "메가커피")))
+        assertEquals(DedupDecision.MergeWith(1), d)
+    }
+
+    @Test fun `문자와 앱 푸시 - 카드 끝자리가 같으면 가맹점 표기가 달라도 병합`() {
+        val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, "MGC커피", card = "1234"), listOf(stored(1, bank, "K1", 4_500, null, card = "1234")))
+        assertEquals(DedupDecision.MergeWith(1), d)
+    }
+
+    @Test fun `가맹점 포함 관계면 병합`() {
+        val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, "메가커피 역삼점"), listOf(stored(1, bank, "K1", 4_500, "메가커피")))
+        assertEquals(DedupDecision.MergeWith(1), d)
+    }
+
+    @Test fun `카드 끝자리가 다르면 다른 결제`() {
+        val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, "메가커피", card = "1111"), listOf(stored(1, bank, "K1", 4_500, "메가커피", card = "2222")))
+        assertEquals(DedupDecision.New, d)
+    }
+
+    @Test fun `가맹점이 서로 다르면 다른 결제`() {
+        val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, "스타벅스"), listOf(stored(1, bank, "K1", 4_500, "메가커피")))
+        assertEquals(DedupDecision.New, d)
+    }
+
+    @Test fun `근거 없이 후보가 여럿이면 중복 의심`() {
+        val d = NotificationDeduplicator.decide(
+            wallet, "W1", parsed(4_500, null),
+            listOf(stored(1, bank, "K1", 4_500, "메가커피"), stored(2, bank, "K2", 4_500, "메가커피", t0.plusSeconds(10))),
+        )
         assertEquals(DedupDecision.Suspected(1), d)
     }
 
-    @Test fun `다른 출처, 카드 끝자리가 다르면 병합하지 않음`() {
-        val d = NotificationDeduplicator.decide(wallet, "W1", parsed(4_500, "메가커피", card = "1111"), listOf(stored(1, bank, "K1", 4_500, "메가커피", card = "2222")))
-        assertEquals(DedupDecision.Suspected(1), d)
+    @Test fun `같은 금액 연속 결제 2건이 문자·푸시로 각각 와도 2건으로 남는다`() {
+        // 1건째 문자는 이미 앱 푸시 1건째와 합쳐졌으므로, 2건째 문자는 2건째 푸시(id=2)와 합쳐져야 한다.
+        val first = stored(1, bank, "K1", 4_500, "메가커피").copy(mergedSources = listOf(wallet))
+        val second = stored(2, bank, "K2", 4_500, "메가커피", t0.plusSeconds(30))
+        val d = NotificationDeduplicator.decide(wallet, "W2", parsed(4_500, "메가커피", t0.plusSeconds(30)), listOf(first, second))
+        assertEquals(DedupDecision.MergeWith(2), d)
     }
 
     @Test fun `다른 출처라도 시각이 멀면 새 거래`() {

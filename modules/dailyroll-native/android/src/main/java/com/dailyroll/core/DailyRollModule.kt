@@ -11,14 +11,9 @@ import com.dailyroll.core.data.TransactionEdit
 import com.dailyroll.core.data.TransactionRow
 import com.dailyroll.core.domain.budget.BudgetSnapshot
 import com.dailyroll.core.domain.budget.MonthReportCalculator
+import com.dailyroll.core.domain.budget.MonthlyBudgetSchedule
 import com.dailyroll.core.domain.budget.RewardConverter
 import com.dailyroll.core.domain.budget.RewardResult
-import com.dailyroll.core.domain.notification.NotificationText
-import com.dailyroll.core.domain.notification.NotificationSourceRegistry
-import com.dailyroll.core.domain.transaction.ParseConfidence
-import com.dailyroll.core.domain.transaction.ParseResult
-import com.dailyroll.core.domain.transaction.ParsedNotification
-import com.dailyroll.core.domain.transaction.TransactionOrigin
 import com.dailyroll.core.domain.transaction.TransactionType
 import com.dailyroll.core.service.PaymentNotificationListener
 import expo.modules.kotlin.exception.CodedException
@@ -27,7 +22,6 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.time.Instant
 import java.time.YearMonth
-import java.util.UUID
 
 /**
  * JS ↔ Kotlin 브리지. 계산·저장의 진실의 원천은 Kotlin 쪽이며 JS 는 결과를 그리기만 한다.
@@ -54,7 +48,7 @@ class DailyRollModule : Module() {
         AsyncFunction("giveConsent") {
             val c = container
             if (c.settings.consentAt == null) c.settings.consentAt = c.clock.instant()
-            if (!c.ledger.hasAllowance()) c.ledger.setDailyAllowance(DEFAULT_DAILY, c.today())
+            if (!c.ledger.hasBudget()) c.ledger.setMonthlyBudget(MonthlyBudgetSchedule.DEFAULT_MONTHLY, c.today())
             c.notifyChanged()
             statusMap()
         }
@@ -111,7 +105,7 @@ class DailyRollModule : Module() {
         AsyncFunction("getMonthReport") { year: Int, month: Int ->
             val c = container
             val ym = YearMonth.of(year, month)
-            val r = MonthReportCalculator(c.zone).report(ym, c.today(), c.ledger.allowanceSchedule(), c.ledger.allEvents(), c.settings.trackingStart)
+            val r = MonthReportCalculator(c.zone).report(ym, c.today(), c.ledger.budgetSchedule(), c.ledger.allEvents(), c.settings.trackingStart)
             mapOf(
                 "year" to year,
                 "month" to month,
@@ -198,9 +192,9 @@ class DailyRollModule : Module() {
 
         AsyncFunction("getSettings") { settingsMap() }
 
-        AsyncFunction("setDailyAllowance") { amount: Double ->
+        AsyncFunction("setMonthlyBudget") { amount: Double ->
             val c = container
-            guard { c.ledger.setDailyAllowance(wholeWon(amount, allowZero = true), c.today()) }
+            guard { c.ledger.setMonthlyBudget(wholeWon(amount, allowZero = true, max = MAX_MONTHLY), c.today()) }
             c.notifyChanged()
             settingsMap()
         }
@@ -217,11 +211,6 @@ class DailyRollModule : Module() {
             val c = container
             c.settings.hideWidgetAmounts = hide
             c.notifyChanged()
-            settingsMap()
-        }
-
-        AsyncFunction("setDeveloperMode") { enabled: Boolean ->
-            container.settings.developerMode = enabled
             settingsMap()
         }
 
@@ -255,43 +244,6 @@ class DailyRollModule : Module() {
 
         AsyncFunction("refreshWidgets") { container.notifyChanged() }
 
-        // ------------------------------------------------------------ 진단·개발용
-
-        /** 파싱 테스트 도구: 사용자가 붙여 넣은 문자열을 파싱만 하고 저장하지 않는다. */
-        AsyncFunction("testParse") { sourcePackage: String, title: String?, text: String ->
-            val c = container
-            val parsed = c.parser.parse(NotificationText(sourcePackage, null, c.clock.instant(), null, title, text, null))
-            parsedMap(parsed)
-        }
-
-        AsyncFunction("knownSources") {
-            NotificationSourceRegistry.defaults.map { mapOf("packageName" to it.packageName, "label" to it.label) }
-        }
-
-        /** DebugTransactionInjector: 실제 알림 경로와 분리된 가상 거래. 개발자 모드에서만 동작하며 데이터에 표시된다. */
-        AsyncFunction("simulate") { kind: String, amount: Double, merchant: String ->
-            val c = container
-            if (!c.settings.developerMode) throw CodedException("ERR_DEV_MODE", "개발자 모드를 켜야 시뮬레이터를 쓸 수 있어요", null)
-            val won = wholeWon(amount)
-            val type = when (kind) {
-                "APPROVE", "SAME_AMOUNT_TWICE", "FIXED_COST" -> TransactionType.APPROVED
-                "CANCEL_FULL" -> TransactionType.CANCELED
-                "CANCEL_PARTIAL" -> TransactionType.CANCELED
-                "REFUND" -> TransactionType.REFUND
-                else -> throw CodedException("ERR_KIND", "알 수 없는 시뮬레이션: $kind", null)
-            }
-            val name = if (kind == "FIXED_COST") "넷플릭스" else merchant
-            val times = if (kind == "SAME_AMOUNT_TWICE") 2 else 1
-            val outcomes = (1..times).map {
-                val p = ParsedNotification(
-                    ParseResult.PAYMENT, won, type, name, c.clock.instant(), TransactionOrigin.SIMULATOR,
-                    ParseConfidence.HIGH, emptyList(), partialCancel = kind == "CANCEL_PARTIAL",
-                )
-                c.ledger.ingest(p, "sim:${UUID.randomUUID()}", simulated = true).name
-            }
-            c.notifyChanged()
-            outcomes
-        }
     }
 
     // ---------------------------------------------------------------- 변환
@@ -307,22 +259,20 @@ class DailyRollModule : Module() {
             "listenerStateChangedAt" to c.settings.listenerStateChangedAt?.toEpochMilli()?.toDouble(),
             "trackingStart" to c.settings.trackingStart?.toString(),
             "reviewCount" to c.ledger.reviewCount(),
-            "developerMode" to c.settings.developerMode,
-            "sdkInt" to Build.VERSION.SDK_INT,
             "today" to c.today().toString(),
         )
     }
 
     private fun settingsMap(): Map<String, Any?> {
         val c = container
-        val schedule = c.ledger.allowanceSchedule()
+        val schedule = c.ledger.budgetSchedule()
         return mapOf(
-            "dailyAllowance" to schedule.amountOn(c.today()).toDouble(),
-            "allowanceHistory" to schedule.entries.map { mapOf("effectiveFrom" to it.effectiveFrom.toString(), "amount" to it.amount.toDouble()) },
+            "monthlyBudget" to schedule.monthlyOn(c.today()).toDouble(),
+            "todayShare" to schedule.amountOn(c.today()).toDouble(),
+            "daysInMonth" to c.today().lengthOfMonth(),
             "rewardName" to c.settings.rewardName,
             "rewardUnitPrice" to c.settings.rewardUnitPrice.toDouble(),
             "hideWidgetAmounts" to c.settings.hideWidgetAmounts,
-            "developerMode" to c.settings.developerMode,
         )
     }
 
@@ -365,20 +315,7 @@ class DailyRollModule : Module() {
         "budgetInclusion" to r.budgetInclusion.name,
         "partialCancel" to r.partialCancel,
         "mergedSources" to r.mergedSources,
-        "isSimulated" to r.isSimulated,
         "userEdited" to r.userEdited,
-    )
-
-    private fun parsedMap(p: ParsedNotification): Map<String, Any?> = mapOf(
-        "result" to p.result.name,
-        "amount" to p.amount?.toDouble(),
-        "transactionType" to p.transactionType?.name,
-        "merchantName" to p.merchantName,
-        "occurredAt" to p.occurredAt?.toEpochMilli()?.toDouble(),
-        "confidence" to p.confidence.name,
-        "reasons" to p.needsReviewReasons.map { it.name },
-        "partialCancel" to p.partialCancel,
-        "autoApplicable" to p.autoApplicable,
     )
 
     private fun parseEdit(m: Map<String, Any?>?): TransactionEdit {
@@ -391,8 +328,8 @@ class DailyRollModule : Module() {
         )
     }
 
-    private fun wholeWon(v: Double, allowZero: Boolean = false): Long {
-        val ok = !v.isNaN() && !v.isInfinite() && v == Math.floor(v) && v <= MAX_WON && (if (allowZero) v >= 0 else v > 0)
+    private fun wholeWon(v: Double, allowZero: Boolean = false, max: Double = MAX_WON): Long {
+        val ok = !v.isNaN() && !v.isInfinite() && v == Math.floor(v) && v <= max && (if (allowZero) v >= 0 else v > 0)
         if (!ok) throw CodedException("ERR_AMOUNT", "금액을 원 단위 정수로 입력해 주세요", null)
         return v.toLong()
     }
@@ -407,7 +344,7 @@ class DailyRollModule : Module() {
     }
 
     companion object {
-        private const val DEFAULT_DAILY = 12_000L
+        private const val MAX_MONTHLY = 100_000_000.0
         private const val MAX_WON = 50_000_000.0
     }
 }

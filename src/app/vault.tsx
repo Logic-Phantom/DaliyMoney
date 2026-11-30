@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { DailyRoll } from 'dailyroll-native';
 
 import { requestKey, signedWon, won } from '@/lib/format';
 import { errorMessage, useNative } from '@/lib/useDailyRoll';
-import { Body, Icon, Slider, Tile } from '@/ui/components';
+import { Body, Icon, Page, Slider, Tile } from '@/ui/components';
 import { radius, space, tabular, useColors } from '@/ui/theme';
 
 /**
@@ -44,7 +44,7 @@ export default function Vault() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}>
+    <Page>
       <SliderBlock label="잠금 금액" value={lockAmount} max={available} onChange={(v) => { setLockAmount(v); setUnlockAmount(0); }} />
       <SliderBlock label="금고 잔액에서 꺼낼 금액" value={unlockAmount} max={balance} onChange={(v) => { setUnlockAmount(v); setLockAmount(0); }} />
 
@@ -75,10 +75,10 @@ export default function Vault() {
       </View>
 
       <Body secondary style={{ fontSize: 12, marginTop: space.lg }}>
-        금고는 앱 안에서만 관리하는 가상 저축 기록이에요. 실제 은행 계좌로 돈이 옮겨지지 않아요. 잠근 금액은 지금 쓸 수 있는 금액에서 빠지고, 해제하면
-        돌아와요. 소비 통계에는 포함되지 않아요.
+        금고는 남은 예산을 따로 떼어 두는 앱 속 저금통이에요. 실제 은행 계좌의 돈은 움직이지 않아요. 잠근 금액은 쓸 수 있는 금액에서 빠지고, 해제하면
+        다시 돌아와요. 지출로 계산되지는 않아요.
       </Body>
-    </ScrollView>
+    </Page>
   );
 }
 

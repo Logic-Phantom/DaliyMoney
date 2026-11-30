@@ -45,19 +45,28 @@ data class NotificationSource(
     val label: String,
     /** 이 키워드 중 하나가 제목/본문에 있어야 처리한다(빈 목록이면 조건 없음) */
     val requiredContextKeywords: List<String>,
-    /** 은행 앱 직접 알림은 HIGH, 간접 출처(카카오톡·월렛)는 MEDIUM 상한 */
+    /** 은행 앱 직접 알림은 HIGH, 간접 출처(문자·카카오톡)는 MEDIUM 상한 */
     val direct: Boolean,
 )
 
+/**
+ * 카카오뱅크 카드 결제 알림만 받는다.
+ * - 카카오뱅크 앱 푸시
+ * - 문자(SMS, "[Web발신] [카카오뱅크] 카드결제 …"): 삼성 메시지·구글 메시지 앱의 알림을 읽는다(문자 읽기 권한 불필요)
+ * - 카카오톡 알림톡(카카오뱅크 발신)
+ * 문자·카카오톡은 '카카오뱅크' 문맥과 카드 문맥이 모두 있어야 처리한다. 같은 결제가 여러 출처로 오면 하나로 합친다.
+ */
 object NotificationSourceRegistry {
     const val KAKAOBANK = "com.kakaobank.channel"
     const val KAKAOTALK = "com.kakao.talk"
-    const val SAMSUNG_WALLET = "com.samsung.android.spay"
+    const val SAMSUNG_MESSAGES = "com.samsung.android.messaging"
+    const val GOOGLE_MESSAGES = "com.google.android.apps.messaging"
 
     val defaults: List<NotificationSource> = listOf(
-        NotificationSource(KAKAOBANK, "카카오뱅크", emptyList(), direct = true),
+        NotificationSource(KAKAOBANK, "카카오뱅크 앱", emptyList(), direct = true),
+        NotificationSource(SAMSUNG_MESSAGES, "문자", listOf("카카오뱅크"), direct = false),
+        NotificationSource(GOOGLE_MESSAGES, "문자", listOf("카카오뱅크"), direct = false),
         NotificationSource(KAKAOTALK, "카카오톡 알림톡", listOf("카카오뱅크"), direct = false),
-        NotificationSource(SAMSUNG_WALLET, "삼성월렛", listOf("카카오뱅크"), direct = false),
     )
 
     private val byPackage = defaults.associateBy { it.packageName }

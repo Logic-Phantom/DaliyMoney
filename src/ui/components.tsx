@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -14,10 +16,50 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, softShadow, space, tabular, useColors } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/**
+ * 스택 화면 공통 틀.
+ * Android 15+ 는 앱이 화면 맨 아래(내비게이션 바 뒤)까지 그려지므로, 하단 안전 영역만큼 여백을 더해
+ * 버튼이 삼성 하단 버튼(◁ ○ |||)이나 제스처 바와 겹치지 않게 한다. 키보드가 올라오면 내용도 함께 올린다.
+ */
+export function Page({
+  children,
+  scroll = true,
+  contentStyle,
+  footer,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
+  /** 화면 하단에 고정할 버튼 영역(안전 영역 위에 놓인다) */
+  footer?: ReactNode;
+}) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, space.md);
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.surface }} behavior="padding">
+      {scroll ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[{ padding: space.lg, paddingBottom: footer ? space.lg : bottom + space.xl }, contentStyle]}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[{ flex: 1, padding: space.lg, paddingBottom: footer ? space.sm : bottom + space.md }, contentStyle]}>{children}</View>
+      )}
+      {footer ? (
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: bottom + space.sm, backgroundColor: c.surface }}>{footer}</View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
   const c = useColors();
@@ -364,7 +406,7 @@ export function Dots({ count, index }: { count: number; index: number }) {
   );
 }
 
-/** 칩(서버 없음 · 로컬 우선 등) */
+/** 칩(온보딩 요약 표시) */
 export function Chip({ icon, text, tone = 'soft' }: { icon: IconName; text: string; tone?: 'soft' | 'amber' }) {
   const c = useColors();
   return (

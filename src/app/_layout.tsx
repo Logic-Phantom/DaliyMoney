@@ -29,10 +29,8 @@ export default function RootLayout() {
   if (!DailyRoll) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: c.bg }}>
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700', marginBottom: 8 }}>네이티브 모듈이 없어요</Text>
-        <Text style={{ color: c.textSecondary, textAlign: 'center', lineHeight: 22 }}>
-          DailyRoll 은 결제 알림을 읽는 Android 네이티브 기능이 필요해 Expo Go·웹에서는 동작하지 않아요. EAS Build 로 설치해 주세요.
-        </Text>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700', marginBottom: 8 }}>앱을 열 수 없어요</Text>
+        <Text style={{ color: c.textSecondary, textAlign: 'center', lineHeight: 22 }}>설치가 올바르지 않아요. 앱을 다시 설치해 주세요.</Text>
       </View>
     );
   }
@@ -59,11 +57,10 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="expense/new" options={{ title: '수동 지출 입력' }} />
-        <Stack.Screen name="vault" options={{ title: '금고 잠금/해제' }} />
+        <Stack.Screen name="expense/new" options={{ title: '지출 직접 입력' }} />
+        <Stack.Screen name="vault" options={{ title: '금고' }} />
         <Stack.Screen name="transaction/[id]" options={{ title: '거래 상세' }} />
-        <Stack.Screen name="tools/parser" options={{ title: '알림 파싱 테스트', headerTitleAlign: 'left' }} />
-        <Stack.Screen name="exclusions" options={{ title: '제외 키워드 관리', headerTitleAlign: 'left' }} />
+        <Stack.Screen name="exclusions" options={{ title: '예산에서 뺄 고정지출' }} />
       </Stack>
     </SafeAreaProvider>
   );

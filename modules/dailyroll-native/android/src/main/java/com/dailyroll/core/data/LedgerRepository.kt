@@ -3,7 +3,7 @@ package com.dailyroll.core.data
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import com.dailyroll.core.domain.budget.AllowanceSchedule
+import com.dailyroll.core.domain.budget.MonthlyBudgetSchedule
 import com.dailyroll.core.domain.budget.LedgerEvent
 import com.dailyroll.core.domain.budget.LedgerEventType
 import com.dailyroll.core.domain.notification.DedupDecision
@@ -48,7 +48,7 @@ data class TransactionRow(
 ) {
     fun toStored() = StoredTransaction(
         id, sourcePackage, null, amount ?: 0, type, merchantName, occurredAt, reviewStatus, budgetInclusion,
-        matchedTransactionId, cardHint,
+        matchedTransactionId, cardHint, mergedSources,
     )
 }
 
@@ -86,7 +86,7 @@ class LedgerRepository(
             when (val d = NotificationDeduplicator.decide(parsed.sourcePackage, sourceEventKey, parsed, recent)) {
                 is DedupDecision.SameNotification -> return@tx IngestOutcome.DUPLICATE
                 is DedupDecision.MergeWith -> {
-                    appendMergedSource(d.existingId, parsed.sourcePackage)
+                    appendMergedSource(d.existingId, parsed)
                     return@tx IngestOutcome.MERGED
                 }
                 is DedupDecision.Suspected -> {
@@ -303,35 +303,34 @@ class LedgerRepository(
         changes.size
     }
 
-    // ------------------------------------------------------------------ 하루 예산 이력
+    // ------------------------------------------------------------------ 한 달 예산 이력
 
-    fun allowanceSchedule(): AllowanceSchedule {
-        val entries = db.rawQuery("SELECT effective_from, amount FROM allowance_history ORDER BY effective_from", null).use { c ->
-            buildList { while (c.moveToNext()) add(AllowanceSchedule.Entry(LocalDate.parse(c.getString(0)), c.getLong(1))) }
+    fun budgetSchedule(): MonthlyBudgetSchedule {
+        val entries = db.rawQuery("SELECT effective_from, monthly_amount FROM monthly_budget_history ORDER BY effective_from", null).use { c ->
+            buildList { while (c.moveToNext()) add(MonthlyBudgetSchedule.Entry(LocalDate.parse(c.getString(0)), c.getLong(1))) }
         }
-        return if (entries.isEmpty()) AllowanceSchedule.fixed(AllowanceSchedule.DEFAULT_DAILY) else AllowanceSchedule(entries)
+        return if (entries.isEmpty()) MonthlyBudgetSchedule.fixed(MonthlyBudgetSchedule.DEFAULT_MONTHLY) else MonthlyBudgetSchedule(entries)
     }
 
-    /** [from] 날짜부터 새 하루 예산을 적용한다. 이미 지난 날짜의 누적 예산은 바뀌지 않는다. */
-    fun setDailyAllowance(amount: Long, from: LocalDate) {
-        require(amount in 0..MAX_DAILY_ALLOWANCE) { "하루 예산을 확인해 주세요" }
+    /** [from] 날짜부터 새 한 달 예산을 적용한다. 이미 지난 날짜의 누적 예산은 바뀌지 않는다. */
+    fun setMonthlyBudget(amount: Long, from: LocalDate) {
+        require(amount in 0..MAX_MONTHLY_BUDGET) { "한 달 예산을 확인해 주세요" }
         tx {
-            val hasAny = db.rawQuery("SELECT COUNT(*) FROM allowance_history", null).use { it.moveToFirst(); it.getInt(0) > 0 }
             // 첫 설정이면 과거 전체에 적용(이번 달 1일부터 누적), 이후 변경은 적용일부터.
-            val key = if (hasAny) from.toString() else LocalDate.of(2000, 1, 1).toString()
-            db.delete("allowance_history", "effective_from > ?", arrayOf(key))
-            db.insertWithOnConflict("allowance_history", null, ContentValues().apply {
-                put("effective_from", key); put("amount", amount); put("created_at", now())
+            val key = if (hasBudget()) from.toString() else LocalDate.of(2000, 1, 1).toString()
+            db.delete("monthly_budget_history", "effective_from > ?", arrayOf(key))
+            db.insertWithOnConflict("monthly_budget_history", null, ContentValues().apply {
+                put("effective_from", key); put("monthly_amount", amount); put("created_at", now())
             }, SQLiteDatabase.CONFLICT_REPLACE)
         }
     }
 
-    fun hasAllowance(): Boolean = db.rawQuery("SELECT COUNT(*) FROM allowance_history", null).use { it.moveToFirst(); it.getInt(0) > 0 }
+    fun hasBudget(): Boolean = db.rawQuery("SELECT COUNT(*) FROM monthly_budget_history", null).use { it.moveToFirst(); it.getInt(0) > 0 }
 
     // ------------------------------------------------------------------ 데이터 삭제
 
     fun wipeAll() = tx {
-        for (t in listOf("budget_events", "transactions", "allowance_history", "subscriptions", "excluded_rules")) db.delete(t, null, null)
+        for (t in listOf("budget_events", "transactions", "allowance_history", "monthly_budget_history", "subscriptions", "excluded_rules")) db.delete(t, null, null)
         db.execSQL("DELETE FROM sqlite_sequence")
         val now = now()
         for (k in ExclusionPolicy.DEFAULT_KEYWORDS) {
@@ -471,13 +470,13 @@ class LedgerRepository(
         val from = at.minus(window).toEpochMilli().toString()
         val to = at.plus(window).toEpochMilli().toString()
         return db.rawQuery(
-            "SELECT id, source_package, source_event_key, amount, type, merchant_name, occurred_at, review_status, budget_inclusion, matched_transaction_id, card_hint FROM transactions WHERE occurred_at BETWEEN ? AND ?",
+            "SELECT id, source_package, source_event_key, amount, type, merchant_name, occurred_at, review_status, budget_inclusion, matched_transaction_id, card_hint, merged_sources FROM transactions WHERE occurred_at BETWEEN ? AND ?",
             arrayOf(from, to),
         ).use { c -> buildList { while (c.moveToNext()) add(c.toStored()) } }
     }
 
     private fun findByEventKey(key: String): StoredTransaction? = db.rawQuery(
-        "SELECT id, source_package, source_event_key, amount, type, merchant_name, occurred_at, review_status, budget_inclusion, matched_transaction_id, card_hint FROM transactions WHERE source_event_key = ?",
+        "SELECT id, source_package, source_event_key, amount, type, merchant_name, occurred_at, review_status, budget_inclusion, matched_transaction_id, card_hint, merged_sources FROM transactions WHERE source_event_key = ?",
         arrayOf(key),
     ).use { c -> if (c.moveToFirst()) c.toStored() else null }
 
@@ -493,13 +492,18 @@ class LedgerRepository(
         budgetInclusion = BudgetInclusion.valueOf(getString(8)),
         matchedTransactionId = if (isNull(9)) null else getLong(9),
         cardHint = getString(10),
+        mergedSources = getString(11).split(',').filter { it.isNotBlank() },
     )
 
-    private fun appendMergedSource(id: Long, pkg: String) {
+    /** 같은 결제의 다른 출처 알림: 출처만 기록하고, 기존 거래에 없던 가맹점·카드 끝자리는 채운다(사용자 수정값은 유지). */
+    private fun appendMergedSource(id: Long, parsed: ParsedNotification) {
         val row = findRow(id) ?: return
+        val pkg = parsed.sourcePackage
         if (pkg in row.mergedSources || pkg == row.sourcePackage) return
         db.update("transactions", ContentValues().apply {
             put("merged_sources", (row.mergedSources + pkg).joinToString(","))
+            if (row.merchantName == null && parsed.merchantName != null && !row.userEdited) put("merchant_name", parsed.merchantName)
+            if (row.cardHint == null && parsed.cardHint != null) put("card_hint", parsed.cardHint)
             put("updated_at", now())
         }, "id = ?", arrayOf(id.toString()))
     }
@@ -542,6 +546,6 @@ class LedgerRepository(
 
     companion object {
         const val MAX_MANUAL_AMOUNT = 50_000_000L
-        const val MAX_DAILY_ALLOWANCE = 10_000_000L
+        const val MAX_MONTHLY_BUDGET = 100_000_000L
     }
 }

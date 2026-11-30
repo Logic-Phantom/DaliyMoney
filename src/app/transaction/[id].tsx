@@ -1,16 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { DailyRoll, type TransactionEdit, type TransactionType } from 'dailyroll-native';
 
 import { REASON_LABEL, TYPE_LABEL, inclusionLabel, parseWonInput, seoulDateTime, sourceLabel, transactionAmountText } from '@/lib/format';
 import { errorMessage, useNative } from '@/lib/useDailyRoll';
-import { Amount, Badge, Body, Button, Divider, Field, Icon, KeyValue } from '@/ui/components';
+import { Amount, Badge, Body, Button, Divider, Field, Icon, KeyValue, Page } from '@/ui/components';
 import { radius, space, useColors } from '@/ui/theme';
 
 const TYPES: TransactionType[] = ['APPROVED', 'CANCELED', 'REFUND'];
-const CONFIDENCE = { HIGH: '높음', MEDIUM: '보통', LOW: '낮음' } as const;
 
 /** 거래 상세 & 확인: 인식 결과 확인, 값 수정, 예산 포함/제외, 무시 */
 export default function TransactionDetail() {
@@ -72,7 +71,7 @@ export default function TransactionDetail() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+    <Page>
       <View style={{ alignItems: 'center', marginTop: space.sm }}>
         <Badge text={pending ? (t.reviewStatus === 'DUPLICATE_CANDIDATE' ? '중복 의심' : '확인 필요') : TYPE_LABEL[t.type]} tone={pending ? 'amber' : 'primary'} />
         <Text style={{ color: c.textSecondary, fontSize: 14, marginTop: space.md }} numberOfLines={1}>
@@ -88,9 +87,8 @@ export default function TransactionDetail() {
         <KeyValue k="유형" v={TYPE_LABEL[t.type] + (t.partialCancel ? ' (부분)' : '')} vColor={c.primary} />
         <KeyValue k="가맹점" v={t.merchantName ?? '미확인'} />
         <KeyValue k="결제 시각" v={seoulDateTime(t.occurredAt)} />
-        <KeyValue k="출처" v={sourceLabel(t.sourcePackage) + (t.isSimulated ? ' (가상)' : '')} />
-        {t.mergedSources.length > 0 ? <KeyValue k="합친 알림" v={t.mergedSources.map(sourceLabel).join(', ')} /> : null}
-        <KeyValue k="인식 신뢰도" v={CONFIDENCE[t.confidence]} />
+        <KeyValue k="알림" v={sourceLabel(t.sourcePackage)} />
+        {t.mergedSources.length > 0 ? <KeyValue k="같이 받은 알림" v={t.mergedSources.map(sourceLabel).join(', ')} /> : null}
         <KeyValue k="예산" v={t.reviewStatus === 'IGNORED' ? '무시됨' : pending ? '아직 반영 안 됨' : inclusionLabel(t.budgetInclusion)} />
       </View>
       <Divider />
@@ -179,8 +177,8 @@ export default function TransactionDetail() {
         </>
       )}
       <Body secondary style={{ fontSize: 12, marginTop: space.md, textAlign: 'center' }}>
-        거래는 지우지 않고 &apos;무시&apos; 상태로 남겨 기록을 보존해요. 알림 원문은 저장하지 않아요.
+        무시한 거래는 지워지지 않고 기록으로 남아요. 다시 반영할 수도 있어요.
       </Body>
-    </ScrollView>
+    </Page>
   );
 }

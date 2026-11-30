@@ -39,7 +39,7 @@ class AppContainer private constructor(context: Context) {
     fun today(): LocalDate = clock.instant().atZone(zone).toLocalDate()
 
     fun snapshot(date: LocalDate = today()): BudgetSnapshot =
-        calculator.snapshot(date, ledger.allowanceSchedule(), ledger.allEvents())
+        calculator.snapshot(date, ledger.budgetSchedule(), ledger.allEvents())
 
     fun streak(date: LocalDate = today()): Int =
         NoSpendStreak.count(date, dailyNetSpend(ledger.allEvents(), zone), settings.trackingStart)

@@ -6,20 +6,20 @@ import { DailyRoll } from 'dailyroll-native';
 
 import { requestKey, won } from '@/lib/format';
 import { errorMessage } from '@/lib/useDailyRoll';
-import { Amount, Body, Button, Icon } from '@/ui/components';
+import { Amount, Button, Icon, Page } from '@/ui/components';
 import { radius, space, useColors } from '@/ui/theme';
 
 const MAX = 50_000_000;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'back'] as const;
 
-/** 수동 지출 입력(위젯 + 버튼의 목적지). 숫자 키패드로 원 단위 정수만 입력한다. */
+/** 지출 직접 입력(위젯 + 버튼의 목적지). 숫자 키패드로 원 단위 금액만 입력한다. */
 export default function NewExpense() {
   const c = useColors();
   const router = useRouter();
   const [digits, setDigits] = useState('');
   const [merchant, setMerchant] = useState('');
   const [busy, setBusy] = useState(false);
-  const [key] = useState(requestKey); // 같은 화면에서 두 번 눌러도 한 번만 저장
+  const [key] = useState(requestKey); // 두 번 눌러도 한 번만 저장
   const value = digits ? Number(digits) : 0;
 
   const press = (k: (typeof KEYS)[number]) => {
@@ -44,27 +44,30 @@ export default function NewExpense() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface, padding: space.lg }}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`지출 금액 ${won(value)}`}>
-        <Amount size={44} color={value > 0 ? c.text : c.textSecondary}>
+    <Page scroll={false} footer={<Button title="지출 기록" icon="add" onPress={save} disabled={value <= 0} loading={busy} />}>
+      <View style={{ flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={`지출 금액 ${won(value)}`}>
+        <Amount size={42} color={value > 0 ? c.text : c.textSecondary}>
           {value > 0 ? `− ${won(value)}` : '0원'}
         </Amount>
+        <Text style={{ color: c.textSecondary, fontSize: 13, marginTop: space.sm, textAlign: 'center' }}>
+          현금처럼 카드 알림이 오지 않는 지출을 적어 주세요
+        </Text>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.tile, borderRadius: radius.sm, paddingHorizontal: space.md, marginBottom: space.md }}>
+        <Icon name="storefront-outline" size={18} color={c.textSecondary} />
         <TextInput
           value={merchant}
           onChangeText={setMerchant}
-          placeholder="사용처(선택) 예: 편의점"
+          placeholder="사용처 (선택)"
           placeholderTextColor={c.textSecondary}
           maxLength={40}
           accessibilityLabel="사용처"
-          showSoftInputOnFocus
-          style={{ flex: 1, minHeight: 48, color: c.text, fontSize: 16 }}
+          style={{ flex: 1, minHeight: 48, color: c.text, fontSize: 16, marginLeft: space.sm }}
         />
         {merchant ? (
           <Pressable accessibilityRole="button" accessibilityLabel="사용처 지우기" onPress={() => setMerchant('')} hitSlop={8}>
-            <Icon name="backspace" size={22} color={c.text} />
+            <Icon name="close-circle" size={20} color={c.textSecondary} />
           </Pressable>
         ) : null}
       </View>
@@ -74,12 +77,12 @@ export default function NewExpense() {
           <Pressable
             key={k}
             accessibilityRole="button"
-            accessibilityLabel={k === 'back' ? '한 자리 지우기' : k}
+            accessibilityLabel={k === 'back' ? '한 자리 지우기 (길게 누르면 전체 지우기)' : k}
             onPress={() => press(k)}
             onLongPress={k === 'back' ? () => setDigits('') : undefined}
             style={({ pressed }) => ({
               width: '31.5%',
-              height: 56,
+              height: 54,
               borderRadius: radius.pill,
               backgroundColor: k === 'back' ? c.calLight : c.keypad,
               alignItems: 'center',
@@ -95,11 +98,6 @@ export default function NewExpense() {
           </Pressable>
         ))}
       </View>
-
-      <Body secondary style={{ fontSize: 12, textAlign: 'center', marginTop: space.md }}>
-        알림이 오지 않는 지출(현금 등)만 입력해 주세요. 카드 알림으로도 기록되면 두 번 빠질 수 있어요.
-      </Body>
-      <Button title="지출 기록" icon="add" onPress={save} disabled={value <= 0} loading={busy} />
-    </View>
+    </Page>
   );
 }

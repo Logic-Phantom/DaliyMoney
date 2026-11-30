@@ -39,12 +39,12 @@ class LedgerRepositoryTest {
     private lateinit var repo: LedgerRepository
     private val calc = BudgetCalculator(zone)
     private val bank = NotificationSourceRegistry.KAKAOBANK
-    private val wallet = NotificationSourceRegistry.SAMSUNG_WALLET
+    private val wallet = NotificationSourceRegistry.SAMSUNG_MESSAGES // 문자
 
     @Before fun setUp() {
         db = DailyRollDatabase(ApplicationProvider.getApplicationContext(), null) // null = 인메모리
         repo = LedgerRepository(db, Clock.fixed(now, ZoneOffset.UTC))
-        repo.setDailyAllowance(12_000, LocalDate.of(2026, 11, 1))
+        repo.setMonthlyBudget(360_000, LocalDate.of(2026, 11, 1)) // 11월(30일) → 하루 12,000원
     }
 
     @After fun tearDown() = db.close()
@@ -66,7 +66,7 @@ class LedgerRepositoryTest {
     )
 
     private fun available(date: LocalDate = LocalDate.of(2026, 11, 27)) =
-        calc.snapshot(date, repo.allowanceSchedule(), repo.allEvents()).available
+        calc.snapshot(date, repo.budgetSchedule(), repo.allEvents()).available
 
     private val base = 12_000L * 27
 
@@ -99,11 +99,22 @@ class LedgerRepositoryTest {
         assertEquals(listOf(wallet), row.mergedSources)
     }
 
-    @Test fun `다른 출처 가맹점 없으면 중복 의심으로 남기고 반영 안 함`() {
-        repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 0)), "k1")
-        assertEquals(IngestOutcome.SAVED_DUPLICATE_CANDIDATE, repo.ingest(parsed(4_500, TransactionType.APPROVED, null, at(9, 1), pkg = wallet), "w1"))
+    @Test fun `앱 푸시와 문자로 같은 결제가 오면 한 번만 반영하고 빠진 가맹점을 채운다`() {
+        repo.ingest(parsed(4_500, TransactionType.APPROVED, null, at(9, 0), reasons = listOf(ReviewReason.MISSING_MERCHANT)), "k1")
+        repo.confirm(repo.reviewQueue().single().id) // 가맹점 없이 확인
+        assertEquals(IngestOutcome.MERGED, repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 1), pkg = wallet), "w1"))
         assertEquals(base - 4_500, available())
-        assertEquals(1, repo.reviewCount())
+        assertEquals("메가커피", repo.transactionsBetween(at(0), at(23)).single().merchantName)
+    }
+
+    @Test fun `같은 금액 연속 결제가 문자·푸시로 각각 와도 2건`() {
+        repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 0)), "k1")
+        repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 0)), "k2")
+        repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 0), pkg = wallet), "w1")
+        repo.ingest(parsed(4_500, TransactionType.APPROVED, "메가커피", at(9, 0), pkg = wallet), "w2")
+        assertEquals(base - 9_000, available())
+        assertEquals(2, repo.transactionsBetween(at(0), at(23)).size)
+        assertEquals(0, repo.reviewCount())
     }
 
     @Test fun `전체 취소는 원거래에 연결되어 복구`() {
@@ -170,7 +181,7 @@ class LedgerRepositoryTest {
     @Test fun `금고 잠금·해제는 예산과 금고 잔액에 반영, 소비는 아님`() {
         assertTrue(repo.vaultDeposit(10_000, available(), now, "v1"))
         assertFalse(repo.vaultDeposit(10_000, available(), now, "v1")) // idempotent
-        val s = calc.snapshot(LocalDate.of(2026, 11, 27), repo.allowanceSchedule(), repo.allEvents())
+        val s = calc.snapshot(LocalDate.of(2026, 11, 27), repo.budgetSchedule(), repo.allEvents())
         assertEquals(base - 10_000, s.available)
         assertEquals(10_000, s.vaultBalance)
         assertEquals(0, s.monthNetSpent)
@@ -183,8 +194,8 @@ class LedgerRepositoryTest {
         repo.vaultDeposit(base + 1, base, now, "v1")
     }
 
-    @Test fun `하루 예산 변경은 적용일부터`() {
-        repo.setDailyAllowance(20_000, LocalDate.of(2026, 11, 27))
+    @Test fun `한 달 예산 변경은 적용일부터`() {
+        repo.setMonthlyBudget(600_000, LocalDate.of(2026, 11, 27)) // 27일 하루치 = 20,000원
         assertEquals(12_000L * 26 + 20_000, available())
         assertEquals(12_000L * 26, available(LocalDate.of(2026, 11, 26)))
     }
@@ -195,7 +206,7 @@ class LedgerRepositoryTest {
         assertTrue(repo.allEvents().isEmpty())
         assertTrue(repo.transactionsBetween(Instant.EPOCH, now.plusSeconds(86_400)).isEmpty())
         assertEquals(9, repo.exclusionRules().size)
-        assertFalse(repo.hasAllowance())
+        assertFalse(repo.hasBudget())
     }
 
     @Test fun `무시된 거래 상태 보존`() {

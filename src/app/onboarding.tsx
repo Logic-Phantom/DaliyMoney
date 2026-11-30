@@ -54,54 +54,51 @@ export default function Onboarding() {
               DailyRoll
             </Text>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700', marginTop: space.sm, textAlign: 'center', lineHeight: 26 }}>
-              결제 알림을 기기 안에서만 읽어,{'\n'}남은 하루 예산을 다음 날로 이월해요
+              카카오뱅크 카드 결제를 자동으로 적고,{'\n'}남은 예산을 다음 날로 넘겨 드려요
             </Text>
             <View style={{ height: space.xl }} />
             <Dots count={3} index={0} />
             <View style={{ height: space.xl }} />
             <Body secondary style={{ textAlign: 'center' }}>
-              하루 예산을 정하면, 쓰고 남은 금액이 이번 달 안에서 다음 날로 넘어가요.
+              한 달 예산을 매일 나눠 쌓고, 쓰고 남은 금액은 이번 달 안에서 다음 날로 넘겨 드려요.
             </Body>
             <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
-              <Chip icon="globe-outline" text="서버 없음" />
-              <Chip icon="phone-portrait-outline" text="로컬 우선" tone="amber" />
+              <Chip icon="calendar-outline" text="한 달 50만 원" />
+              <Chip icon="card-outline" text="카카오뱅크 카드" tone="amber" />
             </View>
           </View>
         ) : step === 1 ? (
           <View style={{ flex: 1 }}>
-            <StepHeader title="결제 알림을 왜 읽나요?" />
+            <StepHeader title="카드 결제를 자동으로 적어요" />
             <Card>
-              <Point icon="notifications-outline" title="자동 알림 파싱">
-                카카오뱅크 체크카드 결제 알림을 읽어 지출을 자동으로 기록해요. 은행 로그인이나 금융사 연동은 하지 않아요.
+              <Point icon="notifications-outline" title="카카오뱅크 카드 결제 알림만 읽어요">
+                카카오뱅크 앱 알림과 결제 문자로 온 카드 결제를 자동으로 적어요. 같은 결제가 앱과 문자로 두 번 와도 한 번만 기록해요. 은행 로그인은 필요 없어요.
               </Point>
-              <Point icon="reader-outline" title="읽는 정보">
-                결제 금액, 승인·취소 여부, 가맹점명, 결제 시각, 알림 출처(앱 이름)
-              </Point>
-              <Point icon="shield-checkmark-outline" title="처리 방식" last>
-                알림 접근 권한은 기술적으로 다른 앱 알림에도 접근할 수 있어요. DailyRoll 은 카카오뱅크·카카오톡(카카오뱅크 알림톡)·삼성월렛
-                알림만 기기 안에서 분석하고 나머지는 읽지 않고 버려요. 알림 원문은 저장하지 않아요.
+              <Point icon="reader-outline" title="가져오는 내용">결제 금액, 결제·취소 여부, 가게 이름, 결제 시각</Point>
+              <Point icon="shield-checkmark-outline" title="다른 알림은 보지 않아요" last>
+                알림 읽기 권한을 켜도 DailyRoll 은 카카오뱅크 앱·문자 앱·카카오톡 알림만 확인하고, 그중 카카오뱅크 카드 결제가 아닌 내용은 저장하지 않고
+                바로 버려요. 다른 앱 알림은 열어 보지 않아요.
               </Point>
             </Card>
           </View>
         ) : (
           <View style={{ flex: 1 }}>
-            <StepHeader title="기기 안에만 저장돼요" />
+            <StepHeader title="내 휴대폰에만 남아요" />
             <Card>
-              <Point icon="lock-closed-outline" title="저장 위치·외부 전송">
-                거래 정보는 이 휴대폰 안에만 저장돼요. 서버·회원가입·광고·분석 SDK가 없고, 배포용 앱에는 인터넷 권한 자체가 없어요. 클라우드 백업과
-                기기 이전에서도 제외돼요.
+              <Point icon="lock-closed-outline" title="어디에도 보내지 않아요">
+                기록은 이 휴대폰에만 저장되고 인터넷으로 보내지 않아요. 회원가입과 광고도 없어요.
               </Point>
-              <Point icon="alert-circle-outline" title="한계" last>
-                알림이 오지 않은 결제(은행 앱 알림 꺼짐, 절전으로 지연 등)는 기록할 수 없고, 권한을 켜기 전 과거 거래도 복구할 수 없어요. 확실하지 않은
-                거래는 자동 반영하지 않고 &apos;확인 필요&apos;로 보여 드려요.
+              <Point icon="alert-circle-outline" title="알아 두세요" last>
+                알림이 오지 않은 결제(알림을 꺼 둔 경우 등)와 권한을 켜기 전 결제는 기록되지 않아요. 내용이 애매한 결제는 바로 반영하지 않고
+                &apos;확인 필요&apos;로 보여 드려요.
               </Point>
             </Card>
             {granted ? (
-              <Body style={{ color: c.good, fontWeight: '700', textAlign: 'center', marginTop: space.md }}>알림 접근이 허용되었어요.</Body>
+              <Body style={{ color: c.good, fontWeight: '700', textAlign: 'center', marginTop: space.md }}>준비됐어요! 이제 카드 결제가 자동으로 기록돼요.</Body>
             ) : status?.consented ? (
               <Body secondary style={{ fontSize: 13, marginTop: space.sm }}>
-                설정에서 DailyRoll 을 허용한 뒤 돌아오면 자동으로 확인해요. APK 로 직접 설치했다면 &apos;제한된 설정&apos;을 먼저 허용해야 할 수 있어요(앱
-                정보 화면 오른쪽 위 메뉴 · 기기·OS 버전에 따라 위치가 달라요).
+                설정 화면에서 DailyRoll 을 켠 뒤 돌아오면 자동으로 확인해요. 켜지지 않으면 아래 &apos;앱 정보 열기&apos;에서 오른쪽 위 ⋮ 메뉴의 &apos;제한된 설정
+                허용&apos;을 누른 뒤 다시 켜 주세요.
               </Body>
             ) : null}
           </View>
@@ -119,18 +116,18 @@ export default function Onboarding() {
             <Button title="DailyRoll 시작하기" onPress={() => router.replace('/')} />
           ) : (
             <>
-              <Button title="동의하고 알림 권한 설정" onPress={agreeAndOpen} loading={busy} accessibilityHint="알림 접근 설정 화면으로 이동합니다" />
+              <Button title="동의하고 알림 읽기 켜기" onPress={agreeAndOpen} loading={busy} accessibilityHint="알림 읽기 설정 화면으로 이동합니다" />
               {status?.consented ? (
                 <>
-                  <Button title="앱 정보 열기(제한된 설정 허용)" kind="secondary" onPress={() => DailyRoll?.openAppDetailsSettings()} />
-                  <Button title="권한 없이 둘러보기(수동 입력만)" kind="ghost" onPress={() => router.replace('/')} />
+                  <Button title="앱 정보 열기" kind="secondary" onPress={() => DailyRoll?.openAppDetailsSettings()} />
+                  <Button title="나중에 할게요(직접 입력만 사용)" kind="ghost" onPress={() => router.replace('/')} />
                 </>
               ) : null}
             </>
           )}
           {step === 0 ? (
             <Pressable accessibilityRole="button" onPress={() => setStep(1)} style={{ alignItems: 'center', padding: space.md }}>
-              <Text style={{ color: c.primary, fontSize: 14, fontWeight: '600' }}>개인정보 처리 방식 먼저 보기</Text>
+              <Text style={{ color: c.primary, fontSize: 14, fontWeight: '600' }}>어떻게 동작하는지 먼저 보기</Text>
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => setStep(step - 1)} style={{ alignItems: 'center', padding: space.md }}>

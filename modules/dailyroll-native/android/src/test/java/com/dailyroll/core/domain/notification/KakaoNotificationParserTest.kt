@@ -13,8 +13,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * fixture 는 기획서 예시 기반의 가정 문자열이다. 실제 카카오뱅크/삼성월렛 알림 원문이 아니므로
- * 실기기에서 마스킹 샘플이 확보되면 이 파일에 추가한다.
+ * fixture 대부분은 기획서 예시 기반의 가정 문자열이다. 문자(SMS) 형식은 사용자가 제공한 실제 알림을 익명화해 넣었다.
+ * 앱 푸시 실제 샘플이 확보되면 이 파일에 추가한다.
  */
 class KakaoNotificationParserTest {
     private val zone = ZoneId.of("Asia/Seoul")
@@ -52,22 +52,48 @@ class KakaoNotificationParserTest {
         assertEquals(ParseConfidence.MEDIUM, p.confidence)
     }
 
-    @Test fun `삼성월렛 카카오뱅크 카드 문맥`() {
-        val p = parser.parse(n("카카오뱅크 체크카드 4,500원 메가커피 결제", pkg = NotificationSourceRegistry.SAMSUNG_WALLET, title = "삼성월렛"))
+    // ---------- 문자(SMS) 실제 형식: 사용자 제공 샘플을 이름·카드번호·가맹점만 바꿔 익명화 ----------
+
+    private val sms = NotificationSourceRegistry.SAMSUNG_MESSAGES
+    private val smsBody = "[Web발신]\n[카카오뱅크] 카드결제\n홍*동(1234)\n11/27 12:15\n62,000원\n동네식당"
+
+    @Test fun `문자 카드결제 형식`() {
+        val p = parser.parse(n(smsBody, pkg = sms, title = "카카오뱅크"))
         assertEquals(ParseResult.PAYMENT, p.result)
-        assertEquals(4_500L, p.amount)
-        assertEquals("메가커피", p.merchantName)
-        assertEquals(ParseConfidence.MEDIUM, p.confidence) // 간접 출처
+        assertEquals(62_000L, p.amount)
+        assertEquals(TransactionType.APPROVED, p.transactionType)
+        assertEquals("동네식당", p.merchantName)
+        assertEquals("1234", p.cardHint)
+        assertEquals(LocalDateTime.of(2026, 11, 27, 12, 15).atZone(zone).toInstant(), p.occurredAt)
+        assertEquals(ParseConfidence.MEDIUM, p.confidence) // 문자는 위조 가능성이 있어 MEDIUM 상한(자동 반영은 됨)
+        assertTrue(p.autoApplicable)
     }
 
-    @Test fun `삼성월렛 본문 접두어 형식`() {
-        val p = parser.parse(n("삼성월렛: 카카오뱅크 체크카드 4,500원 메가커피 결제", pkg = NotificationSourceRegistry.SAMSUNG_WALLET))
-        assertEquals("메가커피", p.merchantName)
-        assertEquals(4_500L, p.amount)
+    @Test fun `문자 제목이 전화번호여도 본문의 카카오뱅크 문맥으로 처리`() {
+        val p = parser.parse(n(smsBody, pkg = NotificationSourceRegistry.GOOGLE_MESSAGES, title = "1599-3333"))
+        assertEquals(ParseResult.PAYMENT, p.result)
+        assertEquals("동네식당", p.merchantName)
     }
 
-    @Test fun `삼성월렛 다른 카드는 무시`() {
-        val p = parser.parse(n("신한카드 4,500원 메가커피 결제", pkg = NotificationSourceRegistry.SAMSUNG_WALLET))
+    @Test fun `문자 카드취소 형식`() {
+        val p = parser.parse(n("[Web발신]\n[카카오뱅크] 카드취소\n홍*동(1234)\n11/27 12:40\n62,000원\n동네식당", pkg = sms))
+        assertEquals(TransactionType.CANCELED, p.transactionType)
+        assertEquals("동네식당", p.merchantName)
+    }
+
+    @Test fun `문자 승인 거절은 결제가 아니다`() {
+        val p = parser.parse(n("[Web발신]\n[카카오뱅크] 카드승인거절\n홍*동(1234)\n11/27 12:40\n62,000원\n잔액부족", pkg = sms))
+        assertEquals(ParseResult.IGNORED, p.result)
+    }
+
+    @Test fun `다른 카드사 문자와 일반 문자는 무시`() {
+        assertEquals(ParseResult.IGNORED, parser.parse(n("[Web발신]\n[신한카드] 승인 홍*동 12,000원 일시불 GS25", pkg = sms)).result)
+        assertEquals(ParseResult.IGNORED, parser.parse(n("오늘 카카오뱅크로 5,000원 보낼게", pkg = sms, title = "친구")).result)
+        assertEquals(ParseResult.IGNORED, parser.parse(n("[Web발신]\n[카카오뱅크] 인증번호 [123456]", pkg = sms)).result)
+    }
+
+    @Test fun `삼성월렛 알림은 수집 대상이 아니다`() {
+        val p = parser.parse(n("카카오뱅크 체크카드 4,500원 메가커피 결제", pkg = "com.samsung.android.spay"))
         assertEquals(ParseResult.IGNORED, p.result)
     }
 

@@ -64,15 +64,15 @@ object WidgetPresenter {
         val time = timeFmt.format(input.computedAt.atZone(zone))
         if (input.collection == CollectionState.NOT_SET_UP || s == null) {
             return WidgetContent(
-                label = "DailyRoll", amountText = "시작하기", subText = "앱을 열어 하루 예산을 설정해 주세요",
+                label = "DailyRoll", amountText = "시작하기", subText = "앱을 열어 시작해 주세요",
                 tomorrowText = null, footerText = "설정 전", tone = WidgetTone.NEUTRAL, usagePermille = null,
                 contentDescription = "DailyRoll 초기 설정 전. 앱을 열어 설정해 주세요.", showAmount = false,
             )
         }
 
         val alert: String? = when {
-            input.collection == CollectionState.PERMISSION_REQUIRED -> "알림 권한이 꺼져 있어요"
-            input.collection == CollectionState.DISCONNECTED -> "결제 알림 연결을 확인해 주세요"
+            input.collection == CollectionState.PERMISSION_REQUIRED -> "결제 알림 읽기가 꺼져 있어요"
+            input.collection == CollectionState.DISCONNECTED -> "결제 알림 읽기를 확인해 주세요"
             input.reviewCount > 0 -> "확인 필요 거래 ${input.reviewCount}건"
             else -> null
         }
@@ -108,11 +108,11 @@ object WidgetPresenter {
         val footer = buildString {
             append(
                 when (input.collection) {
-                    CollectionState.WAITING -> "감지 대기"
-                    CollectionState.NO_RECENT_DETECTION -> "최근 감지 기록 없음"
-                    CollectionState.PERMISSION_REQUIRED -> "권한 필요"
-                    CollectionState.DISCONNECTED -> "연결 끊김"
-                    else -> if (input.streakDays > 0) "무지출 ${input.streakDays}일째" else "알림 감지 중"
+                    CollectionState.WAITING -> "첫 결제 대기"
+                    CollectionState.NO_RECENT_DETECTION -> "최근 결제 알림 없음"
+                    CollectionState.PERMISSION_REQUIRED -> "알림 읽기 꺼짐"
+                    CollectionState.DISCONNECTED -> "알림 읽기 멈춤"
+                    else -> if (input.streakDays > 0) "무지출 ${input.streakDays}일째" else "결제 알림 받는 중"
                 },
             )
             append(" · ").append(time).append(" 기준")

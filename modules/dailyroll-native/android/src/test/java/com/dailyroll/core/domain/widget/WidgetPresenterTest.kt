@@ -46,8 +46,8 @@ class WidgetPresenterTest {
     @Test fun `권한이 꺼지면 정상처럼 보이지 않는다`() {
         val c = WidgetPresenter.present(input(state = CollectionState.PERMISSION_REQUIRED), zone)
         assertEquals(WidgetTone.ALERT, c.tone)
-        assertEquals("알림 권한이 꺼져 있어요", c.subText)
-        assertTrue(c.footerText.startsWith("권한 필요"))
+        assertEquals("결제 알림 읽기가 꺼져 있어요", c.subText)
+        assertTrue(c.footerText.startsWith("알림 읽기 꺼짐"))
     }
 
     @Test fun `확인 필요 거래 표시`() {

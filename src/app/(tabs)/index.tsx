@@ -51,8 +51,8 @@ export default function Dashboard() {
         {/* 초록 헤더 */}
         <View style={{ backgroundColor: c.primary, paddingTop: insets.top + space.sm, paddingBottom: 56, paddingHorizontal: space.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="파싱 테스트·수집 상태" hitSlop={10} onPress={() => router.push('/tools/parser')}>
-              <Icon name="menu" size={24} color={c.onPrimary} />
+            <Pressable accessibilityRole="button" accessibilityLabel="금고" hitSlop={10} onPress={() => router.push('/vault')}>
+              <Icon name="lock-closed-outline" size={22} color={c.onPrimary} />
             </Pressable>
             <Text accessibilityRole="header" style={{ color: c.onPrimary, fontSize: 18, fontWeight: '800' }}>
               DailyRoll
@@ -119,8 +119,8 @@ export default function Dashboard() {
             <View style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg }}>
               <Body secondary style={{ fontSize: 14 }}>
                 {healthy
-                  ? '오늘 기록된 결제가 없어요. 결제했는데 보이지 않으면 왼쪽 위 메뉴의 파싱 테스트로 확인해 보세요.'
-                  : '결제 알림 권한이 꺼져 있어 자동 기록이 되지 않아요. 설정에서 권한을 확인해 주세요.'}
+                  ? '오늘은 아직 카드 결제가 없어요. 현금으로 쓴 돈은 오른쪽 아래 + 버튼으로 적어 주세요.'
+                  : '카드 결제 알림 읽기가 꺼져 있어 자동으로 기록되지 않아요. 설정에서 켜 주세요.'}
               </Body>
             </View>
           ) : (
@@ -129,7 +129,7 @@ export default function Dashboard() {
 
           <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
             <MiniStat label="이번 달 순 지출" value={won(s.monthNetSpent)} />
-            <MiniStat label="누적 기본 예산" value={won(s.monthAccruedBudget)} />
+            <MiniStat label="이번 달 쌓인 예산" value={won(s.monthAccruedBudget)} />
             <MiniStat label="오늘 지출" value={won(s.todaySpent)} />
           </View>
         </View>
@@ -166,7 +166,7 @@ function TimelineItem({ t, onPress, review, last }: { t: Transaction; onPress: (
   const ignored = t.reviewStatus === 'IGNORED';
   const sub = review
     ? `${seoulDateTime(t.occurredAt)} · ${t.reviewReasons.map((r) => REASON_LABEL[r]).join(', ') || '확인이 필요해요'}`
-    : [seoulTime(t.occurredAt), sourceLabel(t.sourcePackage), TYPE_LABEL[t.type], ignored ? '무시됨' : excluded ? '예산 제외' : null, t.isSimulated ? '가상' : null]
+    : [seoulTime(t.occurredAt), sourceLabel(t.sourcePackage), TYPE_LABEL[t.type], ignored ? '무시됨' : excluded ? '예산 제외' : null]
         .filter(Boolean)
         .join(' · ');
   const amount = review ? (t.amount == null ? '금액 확인' : won(t.amount)) : transactionAmountText(t);

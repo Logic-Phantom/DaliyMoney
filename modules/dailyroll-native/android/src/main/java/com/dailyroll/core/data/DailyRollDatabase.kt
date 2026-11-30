@@ -42,7 +42,7 @@ class DailyRollDatabase(context: Context, name: String? = NAME) :
 
     companion object {
         const val NAME = "dailyroll.db"
-        const val VERSION = 1
+        const val VERSION = 2
 
         val MIGRATIONS: Map<Int, (SQLiteDatabase) -> Unit> = mapOf(
             1 to { db ->
@@ -136,6 +136,18 @@ class DailyRollDatabase(context: Context, name: String? = NAME) :
                         put("keyword", k); put("enabled", 1); put("created_at", now)
                     })
                 }
+            },
+            // v2: 한 달 예산(기본 50만 원) 기준으로 전환. 기존 하루 예산 이력(allowance_history)은 지우지 않고 더 이상 쓰지 않는다.
+            2 to { db ->
+                db.execSQL(
+                    """
+                    CREATE TABLE monthly_budget_history (
+                      effective_from TEXT PRIMARY KEY,
+                      monthly_amount INTEGER NOT NULL CHECK (monthly_amount >= 0),
+                      created_at INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
             },
         )
     }

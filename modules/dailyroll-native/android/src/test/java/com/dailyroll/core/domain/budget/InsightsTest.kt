@@ -51,7 +51,7 @@ class InsightsTest {
             LedgerEvent.vaultDeposit(3, at(11, 3), 1_000),
         )
         val r = MonthReportCalculator(zone).report(
-            YearMonth.of(2026, 11), LocalDate.of(2026, 11, 3), AllowanceSchedule.fixed(12_000), events, LocalDate.of(2026, 11, 1),
+            YearMonth.of(2026, 11), LocalDate.of(2026, 11, 3), FixedDailySchedule(12_000), events, LocalDate.of(2026, 11, 1),
         )
         assertEquals(30, r.days.size)
         assertEquals(36_000, r.accruedBudget)

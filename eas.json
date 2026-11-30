@@ -4,12 +4,10 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_DAILYROLL_DEBUG": "1" },
       "android": { "buildType": "apk" }
     },
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_DAILYROLL_DEBUG": "1" },
       "android": { "buildType": "apk" }
     },
     "production": {

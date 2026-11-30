@@ -54,9 +54,9 @@ data class BudgetSnapshot(
 class BudgetCalculator(private val zone: ZoneId = SEOUL) {
 
     fun snapshot(date: LocalDate, dailyAllowance: Long, events: List<LedgerEvent>): BudgetSnapshot =
-        snapshot(date, AllowanceSchedule.fixed(dailyAllowance), events)
+        snapshot(date, FixedDailySchedule(dailyAllowance), events)
 
-    fun snapshot(date: LocalDate, schedule: AllowanceSchedule, events: List<LedgerEvent>): BudgetSnapshot {
+    fun snapshot(date: LocalDate, schedule: BudgetSchedule, events: List<LedgerEvent>): BudgetSnapshot {
         val today = compute(date, schedule, events)
         val tomorrowDate = date.plusDays(1)
         val tomorrow = compute(tomorrowDate, schedule, events)
@@ -66,7 +66,7 @@ class BudgetCalculator(private val zone: ZoneId = SEOUL) {
         )
     }
 
-    private fun compute(date: LocalDate, schedule: AllowanceSchedule, events: List<LedgerEvent>): BudgetSnapshot {
+    private fun compute(date: LocalDate, schedule: BudgetSchedule, events: List<LedgerEvent>): BudgetSnapshot {
         val month = YearMonth.from(date)
         var impact = 0L
         var gross = 0L

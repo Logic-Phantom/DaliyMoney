@@ -47,9 +47,6 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(K_HIDE, false)
         set(v) = prefs.edit().putBoolean(K_HIDE, v).apply()
 
-    var developerMode: Boolean
-        get() = prefs.getBoolean(K_DEV, false)
-        set(v) = prefs.edit().putBoolean(K_DEV, v).apply()
 
     fun clearAll() {
         prefs.edit().clear().commit()
@@ -65,6 +62,5 @@ class SettingsStore(context: Context) {
         private const val K_REWARD_NAME = "reward_name"
         private const val K_REWARD_PRICE = "reward_price"
         private const val K_HIDE = "hide_widget_amounts"
-        private const val K_DEV = "developer_mode"
     }
 }

@@ -55,7 +55,7 @@ export function tomorrowText(s: Snapshot): string {
 
 /** 소비 습관을 비난하지 않는 상태 문구 */
 export function statusMessage(status: BudgetStatus, collection: CollectionState): string {
-  if (collection === 'PERMISSION_REQUIRED' || collection === 'DISCONNECTED') return '결제 알림 연결을 확인해 주세요';
+  if (collection === 'PERMISSION_REQUIRED' || collection === 'DISCONNECTED') return '카드 결제 알림 읽기를 확인해 주세요';
   switch (status) {
     case 'COMFORTABLE':
       return '이번 달 예산을 잘 지키고 있어요';
@@ -69,11 +69,11 @@ export function statusMessage(status: BudgetStatus, collection: CollectionState)
 export function collectionLabel(state: CollectionState, reviewCount = 0): string {
   const base: Record<CollectionState, string> = {
     NOT_SET_UP: '설정 전',
-    PERMISSION_REQUIRED: '권한 필요',
-    DISCONNECTED: '서비스 연결 끊김',
-    WAITING: '연결됨 · 결제 알림 감지 대기',
-    RECENTLY_DETECTED: '최근 알림 감지됨',
-    NO_RECENT_DETECTION: '최근 감지 기록 없음',
+    PERMISSION_REQUIRED: '알림 읽기 꺼짐',
+    DISCONNECTED: '알림 읽기 멈춤',
+    WAITING: '켜짐 · 첫 결제를 기다리는 중',
+    RECENTLY_DETECTED: '켜짐 · 결제 알림 받는 중',
+    NO_RECENT_DETECTION: '켜짐 · 최근 결제 알림 없음',
   };
   return reviewCount > 0 && state !== 'PERMISSION_REQUIRED' && state !== 'DISCONNECTED'
     ? `${base[state]} · 확인 필요 ${reviewCount}건`
@@ -92,17 +92,17 @@ export const TYPE_LABEL: Record<TransactionType, string> = {
 };
 
 export const REASON_LABEL: Record<ReviewReason, string> = {
-  MISSING_AMOUNT: '금액을 찾지 못했어요',
-  MULTIPLE_AMOUNTS: '금액 후보가 여러 개예요',
-  INVALID_AMOUNT: '금액이 비정상이에요',
-  UNKNOWN_TYPE: '승인·취소 여부가 불분명해요',
+  MISSING_AMOUNT: '금액을 알 수 없어요',
+  MULTIPLE_AMOUNTS: '금액이 여러 개 적혀 있어요',
+  INVALID_AMOUNT: '금액이 이상해요',
+  UNKNOWN_TYPE: '결제인지 취소인지 알 수 없어요',
   AMBIGUOUS_CANCEL: '결제 취소인지 확실하지 않아요',
-  MISSING_MERCHANT: '가맹점명을 찾지 못했어요',
-  AMBIGUOUS_YEAR: '결제 날짜(연도)가 모호해요',
-  INVALID_DATE: '날짜를 해석할 수 없어요',
-  UNMATCHED_REFUND: '원거래를 찾지 못한 취소·환불이에요',
-  REFUND_EXCEEDS_ORIGINAL: '환불액이 원거래 잔액보다 커요',
-  POSSIBLE_DUPLICATE: '중복 결제 알림일 수 있어요',
+  MISSING_MERCHANT: '가게 이름을 알 수 없어요',
+  AMBIGUOUS_YEAR: '결제 날짜가 확실하지 않아요',
+  INVALID_DATE: '결제 날짜를 알 수 없어요',
+  UNMATCHED_REFUND: '어떤 결제의 취소인지 찾지 못했어요',
+  REFUND_EXCEEDS_ORIGINAL: '취소 금액이 원래 결제보다 커요',
+  POSSIBLE_DUPLICATE: '이미 기록된 결제와 같을 수 있어요',
 };
 
 export function inclusionLabel(i: BudgetInclusion): string {
@@ -121,17 +121,16 @@ export function inclusionLabel(i: BudgetInclusion): string {
 export function sourceLabel(pkg: string): string {
   switch (pkg) {
     case 'com.kakaobank.channel':
-      return '카카오뱅크';
+      return '카카오뱅크 앱';
+    case 'com.samsung.android.messaging':
+    case 'com.google.android.apps.messaging':
+      return '문자';
     case 'com.kakao.talk':
       return '카카오톡';
-    case 'com.samsung.android.spay':
-      return '삼성월렛';
     case 'dailyroll.manual':
       return '직접 입력';
-    case 'dailyroll.simulator':
-      return '시뮬레이터';
     default:
-      return pkg;
+      return '알림';
   }
 }
 

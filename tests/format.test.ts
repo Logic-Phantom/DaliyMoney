@@ -7,6 +7,7 @@ import {
   relativeTime,
   seoulTime,
   signedWon,
+  sourceLabel,
   statusMessage,
   tomorrowText,
   transactionAmountText,
@@ -82,14 +83,22 @@ describe('메인 금액 문구', () => {
 
 describe('상태 문구', () => {
   it('권한 문제는 예산 상태보다 우선', () => {
-    expect(statusMessage('COMFORTABLE', 'PERMISSION_REQUIRED')).toBe('결제 알림 연결을 확인해 주세요');
+    expect(statusMessage('COMFORTABLE', 'PERMISSION_REQUIRED')).toBe('카드 결제 알림 읽기를 확인해 주세요');
     expect(statusMessage('OVER', 'RECENTLY_DETECTED')).toBe('이번 달 예산을 초과했어요');
   });
 
   it('수집 상태 라벨', () => {
-    expect(collectionLabel('WAITING')).toBe('연결됨 · 결제 알림 감지 대기');
-    expect(collectionLabel('RECENTLY_DETECTED', 2)).toBe('최근 알림 감지됨 · 확인 필요 2건');
-    expect(collectionLabel('PERMISSION_REQUIRED', 2)).toBe('권한 필요');
+    expect(collectionLabel('WAITING')).toBe('켜짐 · 첫 결제를 기다리는 중');
+    expect(collectionLabel('RECENTLY_DETECTED', 2)).toBe('켜짐 · 결제 알림 받는 중 · 확인 필요 2건');
+    expect(collectionLabel('PERMISSION_REQUIRED', 2)).toBe('알림 읽기 꺼짐');
+  });
+
+  it('알림 출처는 사용자가 아는 이름으로', () => {
+    expect(sourceLabel('com.kakaobank.channel')).toBe('카카오뱅크 앱');
+    expect(sourceLabel('com.samsung.android.messaging')).toBe('문자');
+    expect(sourceLabel('com.google.android.apps.messaging')).toBe('문자');
+    expect(sourceLabel('dailyroll.manual')).toBe('직접 입력');
+    expect(sourceLabel('com.example.unknown')).toBe('알림');
   });
 });
 

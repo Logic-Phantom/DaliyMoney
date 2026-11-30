@@ -76,4 +76,6 @@ data class StoredTransaction(
     val budgetInclusion: BudgetInclusion,
     val matchedTransactionId: Long? = null,
     val cardHint: String? = null,
+    /** 같은 결제로 합쳐진 다른 출처(예: 문자로 저장 후 앱 푸시가 합쳐짐) */
+    val mergedSources: List<String> = emptyList(),
 )

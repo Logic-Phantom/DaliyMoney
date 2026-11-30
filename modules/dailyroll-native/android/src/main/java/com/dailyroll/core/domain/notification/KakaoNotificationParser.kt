@@ -149,18 +149,21 @@ class KakaoNotificationParser(
 
         private val NOISE = Regex(
             "인증\\s*번호|본인\\s*확인|\\(광고\\)|\\[광고\\]|이벤트|쿠폰|혜택\\s*안내|결제\\s*예정|출금\\s*예정|" +
-                "카드\\s*발급|발급\\s*완료|배송|청구\\s*금액|납부\\s*안내|한도\\s*변경|비밀번호",
+                "카드\\s*발급|발급\\s*완료|배송|청구\\s*금액|납부\\s*안내|한도\\s*변경|비밀번호|" +
+                // 승인 거절·실패는 돈이 나가지 않았으므로 결제가 아니다
+                "거절|승인\\s*실패|결제\\s*실패",
         )
         private val CARD = Regex("체크카드|신용카드|카드")
         private val TRANSFER = Regex("입금|출금|이체|송금")
         private val PAYMENT_CONTEXT = Regex("승인|결제|체크카드|환불|취소|사용")
 
-        private val CANCEL = Regex("승인\\s*취소|결제\\s*취소|취소\\s*승인|부분\\s*취소|매출\\s*취소|사용\\s*취소|취소\\s*완료")
+        private val CANCEL = Regex("카드\\s*취소|승인\\s*취소|결제\\s*취소|취소\\s*승인|부분\\s*취소|매출\\s*취소|사용\\s*취소|취소\\s*완료")
         private val PARTIAL_CANCEL = Regex("부분\\s*취소")
         private val REFUND = Regex("환불")
         private val REFUND_NOISE = Regex("환불\\s*(규정|정책|수수료|불가|신청\\s*안내)")
         private val APPROVED = Regex("승인|결제|체크카드\\s*사용|사용\\s*완료")
-        private val CARD_HINT = Regex("카드\\s*\\((\\d{4})\\)")
+        /** 카드 끝 4자리: "체크카드(1234)" 또는 문자 형식의 "임*명(3319)" */
+        private val CARD_HINT = Regex("(?:카드|\\*[가-힣A-Za-z*]{0,4})\\s*\\((\\d{4})\\)")
     }
 }
 
@@ -179,10 +182,14 @@ object MerchantExtractor {
         Regex("(누적|잔액|한도)\\s*:?\\s*[\\d,]+\\s*원"),
         KakaoNotificationParser.AMOUNT,
         Regex("[가-힣A-Za-z]{0,4}\\*[가-힣A-Za-z*]{0,4}\\s*님"),
+        // 문자 형식: "임*명(3319)" 처럼 '님' 없이 마스킹 이름 + 카드 끝자리
+        Regex("[가-힣A-Za-z]{1,4}\\*[가-힣A-Za-z*]{0,4}\\s*(\\(\\d{4}\\))?"),
         Regex("(체크|신용)?카드\\s*\\(\\d{4}\\)"),
         Regex("승인\\s*번호\\s*:?\\s*\\d+"),
         Regex("${B}(일시불|\\d{1,2}\\s*개월(\\s*할부)?|할부)$E"),
         Regex("${B}(카카오뱅크|카카오페이|삼성월렛|삼성페이|체크카드|신용카드)$E"),
+        Regex("${B}카드\\s*(승인\\s*취소|결제\\s*취소|부분\\s*취소|결제|승인|취소|사용)?$E"),
+        Regex("${B}Web\\s*발신$E", RegexOption.IGNORE_CASE),
         Regex("${B}(승인\\s*취소|결제\\s*취소|취소\\s*승인|부분\\s*취소|승인|결제|취소|환불|사용|완료|알림)$E"),
     )
     private val separators = Regex("[/|:·,\\n]+")

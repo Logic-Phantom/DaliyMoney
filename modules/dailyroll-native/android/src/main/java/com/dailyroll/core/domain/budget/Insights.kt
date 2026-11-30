@@ -90,7 +90,7 @@ class MonthReportCalculator(private val zone: ZoneId = BudgetCalculator.SEOUL) {
     fun report(
         month: YearMonth,
         today: LocalDate,
-        schedule: AllowanceSchedule,
+        schedule: BudgetSchedule,
         events: List<LedgerEvent>,
         trackingStart: LocalDate?,
     ): MonthReport {
