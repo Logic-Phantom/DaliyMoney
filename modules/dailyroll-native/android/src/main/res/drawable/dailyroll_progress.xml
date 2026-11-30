@@ -4,6 +4,6 @@
         <shape><corners android:radius="3dp" /><solid android:color="@color/dailyroll_track" /></shape>
     </item>
     <item android:id="@android:id/progress">
-        <clip><shape><corners android:radius="3dp" /><solid android:color="@color/dailyroll_text" /></shape></clip>
+        <clip><shape><corners android:radius="3dp" /><solid android:color="@color/dailyroll_progress" /></shape></clip>
     </item>
 </layer-list>

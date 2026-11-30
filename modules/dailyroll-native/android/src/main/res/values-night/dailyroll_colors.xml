@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 다크: 차콜 카드 · 앰버 게이지 · 크림 + 버튼 -->
 <resources>
-    <color name="dailyroll_bg">#15171B</color>
-    <color name="dailyroll_surface">#202329</color>
-    <color name="dailyroll_text">#F3F4F6</color>
-    <color name="dailyroll_text_secondary">#A5ABB5</color>
-    <color name="dailyroll_good">#3CCB9F</color>
-    <color name="dailyroll_caution">#F0B04A</color>
-    <color name="dailyroll_over">#F27C82</color>
-    <color name="dailyroll_track">#343841</color>
+    <color name="dailyroll_widget_bg">#242628</color>
+    <color name="dailyroll_text">#F1EDE7</color>
+    <color name="dailyroll_text_secondary">#A5A9AE</color>
+    <color name="dailyroll_progress">#F2D9A8</color>
+    <color name="dailyroll_track">#3A3D41</color>
+    <color name="dailyroll_plus_bg">#EDE6D8</color>
+    <color name="dailyroll_plus_fg">#242628</color>
+    <color name="dailyroll_good">#7FC0A8</color>
+    <color name="dailyroll_caution">#F0C478</color>
+    <color name="dailyroll_over">#F08A85</color>
 </resources>

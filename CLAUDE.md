@@ -11,6 +11,7 @@
   - `service/` — NotificationListenerService, `widget/` — RemoteViews 위젯, `DailyRollModule.kt` — JS 브리지.
 - `src/app` — expo-router 화면(홈·리포트·설정 3탭 유지). UI 는 `dailyroll-native` 모듈만 호출한다. 계산을 JS 로 복제하지 않는다.
 - `plugins/withDailyRollPrivacy.js` — 릴리스 INTERNET 권한 제거, 백업·기기 이전 제외.
+- 디자인 기준: `assets/reference/dailyroll-design-reference.webp` — 색·컴포넌트는 `src/ui/theme.ts`·`src/ui/components.tsx` 토큰만 사용(화면에 색 하드코딩 금지). 위젯 색은 `res/values(-night)/dailyroll_colors.xml`.
 
 ## 명령
 - 코어 테스트(빠름, Android SDK 불필요): `npm run test:core` (= `tools/core-jvm/gradlew test`)

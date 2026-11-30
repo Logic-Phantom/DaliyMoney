@@ -138,7 +138,8 @@ class DailyRollWidgetProvider : AppWidgetProvider() {
 
         private fun build(context: Context, layout: Int, c: WidgetContent, date: String): RemoteViews {
             val v = RemoteViews(context.packageName, layout)
-            v.setTextViewText(R.id.dr_label, c.label)
+            // 컴팩트는 제목 자리에 "DailyRoll" 을 유지하고(브랜드 시안), 초과 여부는 보조 문구로 전달한다.
+            if (layout != R.layout.dailyroll_widget_compact) v.setTextViewText(R.id.dr_label, c.label)
             v.setTextViewText(R.id.dr_amount, c.amountText)
             v.setTextViewText(R.id.dr_sub, c.subText)
             v.setContentDescription(R.id.dr_root, c.contentDescription)
@@ -146,7 +147,7 @@ class DailyRollWidgetProvider : AppWidgetProvider() {
             if (layout != R.layout.dailyroll_widget_compact) {
                 v.setOnClickPendingIntent(R.id.dr_add, deepLink(context, "dailyroll://expense/new", 2))
             }
-            if (layout == R.layout.dailyroll_widget_wide) {
+            if (layout != R.layout.dailyroll_widget_compact) {
                 val p = c.usagePermille
                 v.setViewVisibility(R.id.dr_progress, if (p == null) View.GONE else View.VISIBLE)
                 if (p != null) v.setProgressBar(R.id.dr_progress, 1000, p, false)

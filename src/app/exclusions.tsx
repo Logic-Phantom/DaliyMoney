@@ -1,22 +1,25 @@
-import { useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { DailyRoll } from 'dailyroll-native';
 
 import { errorMessage, useNative } from '@/lib/useDailyRoll';
-import { Body, Button, Card, Divider, Field, ListRow } from '@/ui/components';
-import { space } from '@/ui/theme';
+import { Body, Button, IconButton, ToggleCard } from '@/ui/components';
+import { radius, space, useColors } from '@/ui/theme';
 
 /**
- * 고정지출 제외 키워드 관리.
+ * 제외 키워드 관리(고정지출).
  * 규칙을 바꿔도 과거 거래는 자동으로 바뀌지 않는다. 소급 적용은 미리보기 후 사용자가 직접 실행한다.
  * 거래 화면에서 직접 지정한 포함/제외는 키워드보다 우선한다.
  */
 export default function Exclusions() {
+  const c = useColors();
   const rules = useNative(() => DailyRoll!.listExclusionRules());
   const [keyword, setKeyword] = useState('');
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const add = async () => {
+    if (!keyword.trim()) return inputRef.current?.focus();
     try {
       await DailyRoll!.addExclusionRule(keyword);
       setKeyword('');
@@ -25,6 +28,12 @@ export default function Exclusions() {
       Alert.alert('키워드', errorMessage(e));
     }
   };
+
+  const remove = (id: number, word: string) =>
+    Alert.alert('키워드 삭제', `'${word}' 를 삭제할까요?`, [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: () => DailyRoll!.deleteExclusionRule(id).then(rules.reload) },
+    ]);
 
   const reapply = async () => {
     const preview = await DailyRoll!.previewExclusionReapply();
@@ -46,40 +55,47 @@ export default function Exclusions() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg }} keyboardShouldPersistTaps="handled">
-      <Body secondary style={{ fontSize: 13, marginBottom: space.md }}>
-        가맹점명에 키워드가 들어 있는 승인 거래는 하루 예산에서 자동으로 빠지고 타임라인에 &apos;예산 제외&apos;로 표시돼요. 짧은 영문
-        키워드(KT 등)는 단어 단위로만 찾아요.
-      </Body>
-      <Card>
-        {(rules.data ?? []).map((r, i) => (
-          <View key={r.id}>
-            {i > 0 ? <Divider /> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <ListRow
-                  title={r.keyword}
-                  subtitle={r.enabled ? '사용 중' : '꺼짐'}
-                  onPress={() =>
-                    Alert.alert('키워드 삭제', `'${r.keyword}' 를 삭제할까요?`, [
-                      { text: '취소', style: 'cancel' },
-                      { text: '삭제', style: 'destructive', onPress: () => DailyRoll!.deleteExclusionRule(r.id).then(rules.reload) },
-                    ])
-                  }
-                />
-              </View>
-              <Switch
-                value={r.enabled}
-                accessibilityLabel={`${r.keyword} 사용`}
-                onValueChange={(v) => DailyRoll!.setExclusionRuleEnabled(r.id, v).then(rules.reload)}
-              />
-            </View>
-          </View>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <Text accessibilityRole="header" style={{ color: c.text, fontSize: 16, fontWeight: '800', marginBottom: space.md }}>
+          제외 키워드
+        </Text>
+        {(rules.data ?? []).map((r) => (
+          <ToggleCard
+            key={r.id}
+            title={r.keyword}
+            value={r.enabled}
+            onChange={(v) => DailyRoll!.setExclusionRuleEnabled(r.id, v).then(rules.reload)}
+            onRemove={() => remove(r.id, r.keyword)}
+          />
         ))}
-      </Card>
-      <Field label="키워드 추가" value={keyword} onChangeText={setKeyword} maxLength={30} placeholder="예: 헬스장" />
-      <Button title="추가" kind="secondary" onPress={add} disabled={keyword.trim().length === 0} />
-      <Button title="과거 거래에 소급 적용(미리보기)" kind="ghost" onPress={reapply} />
-    </ScrollView>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs }}>
+          <TextInput
+            ref={inputRef}
+            value={keyword}
+            onChangeText={setKeyword}
+            placeholder="새 키워드 예: 헬스장"
+            placeholderTextColor={c.textSecondary}
+            maxLength={30}
+            accessibilityLabel="새 제외 키워드"
+            onSubmitEditing={add}
+            style={{ flex: 1, minHeight: 52, backgroundColor: c.tile, borderRadius: radius.md, paddingHorizontal: space.lg, color: c.text, fontSize: 16, fontWeight: '700' }}
+          />
+          {keyword ? <IconButton name="trash-outline" kind="danger" label="입력 지우기" onPress={() => setKeyword('')} /> : null}
+          <IconButton name="add" label="키워드 추가" onPress={add} />
+        </View>
+
+        <Body secondary style={{ fontSize: 12, marginTop: space.lg }}>
+          가맹점명에 키워드가 들어 있는 승인 거래는 하루 예산에서 자동으로 빠지고 타임라인에 &apos;예산 제외&apos;로 표시돼요. 짧은 영문 키워드(KT 등)는
+          단어 단위로만 찾아요.
+        </Body>
+        <Button title="과거 거래에 소급 적용(미리보기)" kind="secondary" onPress={reapply} />
+      </ScrollView>
+
+      <View style={{ position: 'absolute', right: space.xl, bottom: space.xl }}>
+        <IconButton name="add" label="키워드 입력으로 이동" size={56} onPress={() => inputRef.current?.focus()} />
+      </View>
+    </View>
   );
 }

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DailyRoll, type Transaction } from 'dailyroll-native';
 
@@ -7,121 +8,131 @@ import {
   REASON_LABEL,
   TYPE_LABEL,
   collectionLabel,
-  inclusionLabel,
   isCollectionHealthy,
   mainAmount,
   seoulDateTime,
   seoulTime,
+  signedWon,
   sourceLabel,
   statusMessage,
-  tomorrowText,
   transactionAmountText,
   won,
 } from '@/lib/format';
 import { useNative } from '@/lib/useDailyRoll';
-import { Amount, Body, Button, Card, Divider, ListRow, Metric, SectionTitle, StatusPill } from '@/ui/components';
-import { space, useColors } from '@/ui/theme';
+import { Amount, Body, Icon, SectionTitle, StatTile, StatusPill } from '@/ui/components';
+import { radius, softShadow, space, tabular, useColors } from '@/ui/theme';
 
 export default function Dashboard() {
   const c = useColors();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data, loading, error, reload } = useNative(() => DailyRoll!.getDashboard());
 
   if (!data) {
     return (
-      <View style={{ flex: 1, padding: space.xl, backgroundColor: c.bg }}>
+      <View style={{ flex: 1, padding: space.xl, paddingTop: insets.top + space.xl, backgroundColor: c.bg }}>
         <Body secondary>{error ?? '불러오는 중…'}</Body>
       </View>
     );
   }
 
-  const { snapshot: s, status, review, today, streakDays, reward } = data;
+  const { snapshot: s, status, review, today, streakDays } = data;
   const main = mainAmount(s);
-  const tone = !isCollectionHealthy(status.collectionState) ? 'over' : s.status === 'OVER' ? 'over' : s.status === 'CAUTION' ? 'caution' : 'good';
-  const amountColor = s.available < 0 ? c.over : c.text;
+  const healthy = isCollectionHealthy(status.collectionState);
+  const month = Number(s.date.slice(5, 7));
+  const day = Number(s.date.slice(8));
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView
-        contentContainerStyle={{ padding: space.lg, paddingBottom: 120 }}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={c.onPrimary} />}
       >
-        {/* 수집 상태: 권한이 꺼져 있으면 정상처럼 보이지 않게 맨 위에 표시 */}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ marginBottom: space.md }}>
-          <StatusPill
-            tone={isCollectionHealthy(status.collectionState) ? (status.reviewCount > 0 ? 'caution' : 'neutral') : 'over'}
-            text={`${Number(s.date.slice(5, 7))}월 ${Number(s.date.slice(8))}일 · ${collectionLabel(status.collectionState, status.reviewCount)}`}
-          />
-        </Pressable>
+        {/* 초록 헤더 */}
+        <View style={{ backgroundColor: c.primary, paddingTop: insets.top + space.sm, paddingBottom: 56, paddingHorizontal: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="파싱 테스트·수집 상태" hitSlop={10} onPress={() => router.push('/tools/parser')}>
+              <Icon name="menu" size={24} color={c.onPrimary} />
+            </Pressable>
+            <Text accessibilityRole="header" style={{ color: c.onPrimary, fontSize: 18, fontWeight: '800' }}>
+              DailyRoll
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="설정" hitSlop={10} onPress={() => router.push('/settings')}>
+              <Icon name="settings-outline" size={22} color={c.onPrimary} />
+            </Pressable>
+          </View>
 
-        <Card>
-          <Body secondary>{main.label}</Body>
-          <Amount size={40} color={amountColor} style={{ marginTop: space.xs }}>
-            {main.amount}
-          </Amount>
-          <View style={{ marginTop: space.sm }}>
-            <StatusPill tone={tone} text={`${main.caption} · ${statusMessage(s.status, status.collectionState)}`} />
+          <View style={{ alignItems: 'center', marginTop: space.xl }}>
+            <Text style={{ color: c.onPrimarySoft, fontSize: 14 }}>{main.label}</Text>
+            <Amount size={44} color={c.onPrimary} style={{ marginTop: space.xs }}>
+              {main.amount}
+            </Amount>
+            <Text style={{ color: c.onPrimarySoft, fontSize: 13, marginTop: 2 }}>
+              {month}월 {day}일 · {main.caption}
+            </Text>
           </View>
-          <Divider />
-          <Body style={{ marginTop: space.md }}>{tomorrowText(s)}</Body>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg }}>
-            <Metric label="이번 달 순 지출" value={won(s.monthNetSpent)} />
-            <Metric label="누적 기본 예산" value={won(s.monthAccruedBudget)} />
-            <Metric label="오늘 지출" value={won(s.todaySpent)} />
-          </View>
-        </Card>
+        </View>
 
-        <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <Body secondary>금고(앱 안의 가상 저축 기록)</Body>
-              <Amount size={22}>{won(s.vaultBalance)}</Amount>
-              <Body secondary style={{ fontSize: 13 }}>이번 달 잠금 {won(s.monthVaultDeposit)}</Body>
-            </View>
-            <View style={{ width: 130 }}>
-              <Button title="금고에 잠그기" kind="secondary" onPress={() => router.push('/vault')} />
-            </View>
+        {/* 겹쳐 올라오는 패널 */}
+        <View style={{ marginTop: -36, marginHorizontal: space.md, backgroundColor: c.surface, borderRadius: radius.lg, padding: space.md, ...softShadow(c) }}>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <StatTile
+              label={s.tomorrowStartsNewMonth ? '내일(새 달)' : '내일 예상'}
+              value={signedWon(s.tomorrowAvailable)}
+              valueColor={s.tomorrowAvailable < 0 ? c.over : undefined}
+            />
+            <StatTile label="금고" value={won(s.vaultBalance)} onPress={() => router.push('/vault')} />
           </View>
-          <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
-            <Metric label="무지출" value={streakDays > 0 ? `${streakDays}일째` : '—'} />
-            <Metric label={`${reward.name} 환산`} value={reward.valid ? `${reward.count}개` : '단가 설정 오류'} />
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+            <StatTile label="무지출" value={streakDays > 0 ? `${streakDays}일 연속` : '—'} />
+            <StatTile
+              label="확인 필요"
+              value={`${status.reviewCount}건`}
+              valueColor={status.reviewCount > 0 ? c.caution : undefined}
+              onPress={review.length > 0 ? () => router.push(`/transaction/${review[0].id}`) : undefined}
+            />
           </View>
-        </Card>
+          <View style={{ marginTop: space.md, paddingHorizontal: space.xs }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/settings')}>
+              <StatusPill
+                tone={!healthy ? 'over' : s.status === 'OVER' ? 'over' : s.status === 'CAUTION' || status.reviewCount > 0 ? 'caution' : 'good'}
+                text={`${statusMessage(s.status, status.collectionState)} · ${collectionLabel(status.collectionState)}`}
+              />
+            </Pressable>
+          </View>
+        </View>
 
-        {review.length > 0 ? (
-          <>
-            <SectionTitle>확인 필요 {review.length}건</SectionTitle>
-            <Card>
-              <Body secondary style={{ fontSize: 13, marginBottom: space.xs }}>
-                확실하지 않아 예산에 아직 반영하지 않은 거래예요. 눌러서 확인해 주세요.
-              </Body>
-              {review.map((t, i) => (
-                <View key={t.id}>
-                  {i > 0 ? <Divider /> : null}
-                  <ReviewRow t={t} onPress={() => router.push(`/transaction/${t.id}`)} />
-                </View>
+        <View style={{ paddingHorizontal: space.lg }}>
+          {review.length > 0 ? (
+            <>
+              <SectionTitle>확인 필요 {review.length}건</SectionTitle>
+              {review.map((t) => (
+                <TimelineItem key={t.id} t={t} review onPress={() => router.push(`/transaction/${t.id}`)} />
               ))}
-            </Card>
-          </>
-        ) : null}
+            </>
+          ) : null}
 
-        <SectionTitle>오늘 결제</SectionTitle>
-        <Card>
+          <SectionTitle right="리포트" onPressRight={() => router.push('/report')}>
+            오늘의 타임라인
+          </SectionTitle>
           {today.length === 0 ? (
-            <Body secondary>
-              {isCollectionHealthy(status.collectionState)
-                ? '오늘 기록된 결제가 없어요. 결제했는데 보이지 않으면 설정 > 파싱 테스트로 확인해 보세요.'
-                : '결제 알림 권한이 꺼져 있어 자동 기록이 되지 않아요.'}
-            </Body>
+            <View style={{ backgroundColor: c.surface, borderRadius: radius.md, padding: space.lg }}>
+              <Body secondary style={{ fontSize: 14 }}>
+                {healthy
+                  ? '오늘 기록된 결제가 없어요. 결제했는데 보이지 않으면 왼쪽 위 메뉴의 파싱 테스트로 확인해 보세요.'
+                  : '결제 알림 권한이 꺼져 있어 자동 기록이 되지 않아요. 설정에서 권한을 확인해 주세요.'}
+              </Body>
+            </View>
           ) : (
-            today.map((t, i) => (
-              <View key={t.id}>
-                {i > 0 ? <Divider /> : null}
-                <TimelineRow t={t} onPress={() => router.push(`/transaction/${t.id}`)} />
-              </View>
-            ))
+            today.map((t, i) => <TimelineItem key={t.id} t={t} last={i === today.length - 1} onPress={() => router.push(`/transaction/${t.id}`)} />)
           )}
-        </Card>
+
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
+            <MiniStat label="이번 달 순 지출" value={won(s.monthNetSpent)} />
+            <MiniStat label="누적 기본 예산" value={won(s.monthAccruedBudget)} />
+            <MiniStat label="오늘 지출" value={won(s.todaySpent)} />
+          </View>
+        </View>
       </ScrollView>
 
       <Pressable
@@ -132,57 +143,80 @@ export default function Dashboard() {
           position: 'absolute',
           right: space.xl,
           bottom: space.xl,
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: c.accent,
+          width: 58,
+          height: 58,
+          borderRadius: 29,
+          backgroundColor: c.primary,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: pressed ? 0.8 : 1,
-          elevation: 4,
+          opacity: pressed ? 0.85 : 1,
+          ...softShadow(c),
+          elevation: 6,
         })}
       >
-        <Text style={{ color: c.onAccent, fontSize: 30, lineHeight: 34 }}>+</Text>
+        <Icon name="add" size={30} color={c.onPrimary} />
       </Pressable>
     </View>
   );
 }
 
-function TimelineRow({ t, onPress }: { t: Transaction; onPress: () => void }) {
+function TimelineItem({ t, onPress, review, last }: { t: Transaction; onPress: () => void; review?: boolean; last?: boolean }) {
   const c = useColors();
   const excluded = t.budgetInclusion === 'AUTO_EXCLUDED' || t.budgetInclusion === 'USER_EXCLUDED';
   const ignored = t.reviewStatus === 'IGNORED';
-  const sub = [
-    seoulTime(t.occurredAt),
-    sourceLabel(t.sourcePackage),
-    TYPE_LABEL[t.type],
-    ignored ? '무시됨' : inclusionLabel(t.budgetInclusion),
-    t.isSimulated ? '가상' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const sub = review
+    ? `${seoulDateTime(t.occurredAt)} · ${t.reviewReasons.map((r) => REASON_LABEL[r]).join(', ') || '확인이 필요해요'}`
+    : [seoulTime(t.occurredAt), sourceLabel(t.sourcePackage), TYPE_LABEL[t.type], ignored ? '무시됨' : excluded ? '예산 제외' : null, t.isSimulated ? '가상' : null]
+        .filter(Boolean)
+        .join(' · ');
+  const amount = review ? (t.amount == null ? '금액 확인' : won(t.amount)) : transactionAmountText(t);
+  const amountColor = review ? c.caution : ignored || excluded ? c.textSecondary : t.type === 'APPROVED' ? c.text : c.good;
   return (
-    <ListRow
-      title={t.merchantName ?? '가맹점 미확인'}
-      subtitle={sub}
-      right={transactionAmountText(t)}
-      rightColor={ignored || excluded ? c.textSecondary : t.type === 'APPROVED' ? c.text : c.good}
-      onPress={onPress}
-      accessibilityLabel={`${t.merchantName ?? '가맹점 미확인'}, ${transactionAmountText(t)}, ${sub}`}
-    />
+    <View style={{ flexDirection: 'row' }}>
+      {/* 세로 타임라인 */}
+      <View style={{ width: 20, alignItems: 'center' }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, marginTop: 22, backgroundColor: review ? c.orange : c.calLight }} />
+        {!last ? <View style={{ flex: 1, width: 2, backgroundColor: c.tileStrong, marginTop: 2 }} /> : null}
+      </View>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${t.merchantName ?? '가맹점 미확인'}, ${amount}, ${sub}`}
+        style={({ pressed }) => ({
+          flex: 1,
+          backgroundColor: review ? c.amber : c.tile,
+          borderRadius: radius.md,
+          padding: space.md,
+          marginBottom: space.sm,
+          marginLeft: space.xs,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ color: c.text, fontWeight: '800', fontSize: 15, flex: 1, marginRight: space.sm }} numberOfLines={1}>
+            {t.merchantName ?? '가맹점 미확인'}
+          </Text>
+          <Text style={[{ color: amountColor, fontWeight: '800', fontSize: 15 }, tabular]}>{amount}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+          <Icon name={review ? 'alert-circle-outline' : 'time-outline'} size={13} color={review ? c.amberText : c.textSecondary} />
+          <Text style={{ color: review ? c.amberText : c.textSecondary, fontSize: 12, marginLeft: 4, flex: 1 }} numberOfLines={2}>
+            {sub}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
-function ReviewRow({ t, onPress }: { t: Transaction; onPress: () => void }) {
+function MiniStat({ label, value }: { label: string; value: string }) {
   const c = useColors();
-  const reason = t.reviewReasons.map((r) => REASON_LABEL[r]).join(', ') || '확인이 필요해요';
   return (
-    <ListRow
-      title={`${t.merchantName ?? '가맹점 미확인'} · ${TYPE_LABEL[t.type]}`}
-      subtitle={`${seoulDateTime(t.occurredAt)} · ${sourceLabel(t.sourcePackage)} · ${reason}`}
-      right={t.amount == null ? '금액?' : won(t.amount)}
-      rightColor={c.caution}
-      onPress={onPress}
-    />
+    <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.md, padding: space.sm }} accessible accessibilityLabel={`${label} ${value}`}>
+      <Text style={{ color: c.textSecondary, fontSize: 11 }}>{label}</Text>
+      <Text style={[{ color: c.text, fontSize: 14, fontWeight: '700', marginTop: 2 }, tabular]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </View>
   );
 }

@@ -14,7 +14,9 @@
       "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#18A982"
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-monochrome.png",
+        "backgroundColor": "#F2F3EE"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
@@ -38,9 +40,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F7F8",
+          "image": "./assets/brand/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#F2EEE7",
           "dark": {
-            "backgroundColor": "#15171B"
+            "image": "./assets/brand/splash-icon.png",
+            "backgroundColor": "#1C1E20"
           }
         }
       ],
@@ -52,7 +57,8 @@
           }
         }
       ],
-      "./plugins/withDailyRollPrivacy"
+      "./plugins/withDailyRollPrivacy",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": false
@@ -67,6 +73,7 @@
         "projectId": "e9f84c99-65f1-4315-b301-5faaafa63685"
       }
     },
-    "owner": "lcm2"
+    "owner": "lcm2",
+    "icon": "./assets/brand/icon.png"
   }
 }
