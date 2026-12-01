@@ -57,6 +57,10 @@ export interface Snapshot {
   monthVaultWithdrawal: number;
   vaultBalance: number;
   status: BudgetStatus;
+  /** 오늘 포함 이번 달 남은 날 수 */
+  daysLeftInMonth: number;
+  /** 하루 권장 사용액 = 남은 금액 ÷ 남은 날 수 */
+  dailyGuide: number;
 }
 
 export type Reward = { valid: true; name: string; count: number; unitPrice: number } | { valid: false; name: string };

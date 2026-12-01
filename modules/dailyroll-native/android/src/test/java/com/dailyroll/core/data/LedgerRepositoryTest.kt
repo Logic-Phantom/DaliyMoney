@@ -44,7 +44,7 @@ class LedgerRepositoryTest {
     @Before fun setUp() {
         db = DailyRollDatabase(ApplicationProvider.getApplicationContext(), null) // null = 인메모리
         repo = LedgerRepository(db, Clock.fixed(now, ZoneOffset.UTC))
-        repo.setMonthlyBudget(360_000, LocalDate.of(2026, 11, 1)) // 11월(30일) → 하루 12,000원
+        repo.setMonthlyBudget(500_000, LocalDate.of(2026, 11, 1)) // 한 달 50만 원(1일에 전액으로 시작)
     }
 
     @After fun tearDown() = db.close()
@@ -68,7 +68,7 @@ class LedgerRepositoryTest {
     private fun available(date: LocalDate = LocalDate.of(2026, 11, 27)) =
         calc.snapshot(date, repo.budgetSchedule(), repo.allEvents()).available
 
-    private val base = 12_000L * 27
+    private val base = 500_000L
 
     @Test fun `승인은 PURCHASE 원장 하나를 만든다`() {
         assertEquals(IngestOutcome.SAVED_CONFIRMED, repo.ingest(parsed(8_500, TransactionType.APPROVED, "스타벅스", at(12, 30)), "k1"))
@@ -195,9 +195,9 @@ class LedgerRepositoryTest {
     }
 
     @Test fun `한 달 예산 변경은 적용일부터`() {
-        repo.setMonthlyBudget(600_000, LocalDate.of(2026, 11, 27)) // 27일 하루치 = 20,000원
-        assertEquals(12_000L * 26 + 20_000, available())
-        assertEquals(12_000L * 26, available(LocalDate.of(2026, 11, 26)))
+        repo.setMonthlyBudget(600_000, LocalDate.of(2026, 11, 27)) // 오늘부터 이번 달 예산 60만 원
+        assertEquals(600_000, available())
+        assertEquals(500_000, available(LocalDate.of(2026, 11, 26)))
     }
 
     @Test fun `전체 삭제 후 기본 제외 키워드만 남는다`() {

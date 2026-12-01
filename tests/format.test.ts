@@ -9,7 +9,7 @@ import {
   signedWon,
   sourceLabel,
   statusMessage,
-  tomorrowText,
+  guideText,
   transactionAmountText,
   won,
 } from '../src/lib/format';
@@ -17,12 +17,14 @@ import {
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   date: '2026-11-27',
   dailyAllowance: 12000,
-  monthAccruedBudget: 324000,
+  monthAccruedBudget: 500000,
   monthBudgetImpact: 0,
-  available: 324000,
+  available: 500000,
   overspent: 0,
   tomorrowAvailable: 336000,
   tomorrowStartsNewMonth: false,
+  daysLeftInMonth: 4,
+  dailyGuide: 125000,
   todaySpent: 0,
   monthGrossSpent: 0,
   monthRefunded: 0,
@@ -60,7 +62,7 @@ describe('금액 포맷', () => {
 
 describe('메인 금액 문구', () => {
   it('정상', () => {
-    expect(mainAmount(snap())).toEqual({ label: '지금 쓸 수 있는 금액', amount: '324,000원', caption: '이번 달 이월 예산 포함' });
+    expect(mainAmount(snap())).toEqual({ label: '이번 달 남은 금액', amount: '500,000원', caption: '한 달 500,000원 중' });
   });
 
   it('초과는 초과액으로', () => {
@@ -70,14 +72,13 @@ describe('메인 금액 문구', () => {
   });
 
   it('0원', () => {
-    expect(mainAmount(snap({ available: 0, status: 'CAUTION' })).caption).toBe('오늘은 남은 예산이 없어요');
+    expect(mainAmount(snap({ available: 0, status: 'CAUTION' })).caption).toBe('이번 달 예산을 다 썼어요');
   });
 
-  it('내일 예상: 새 달 시작 표시', () => {
-    expect(tomorrowText(snap({ tomorrowStartsNewMonth: true, tomorrowAvailable: 12000 }))).toBe(
-      '내일(새 달 시작) 예상 사용 가능액 12,000원',
-    );
-    expect(tomorrowText(snap({ tomorrowAvailable: -100 }))).toBe('내일 예상 사용 가능액 초과 100원');
+  it('하루 권장 사용액 안내', () => {
+    expect(guideText(snap())).toBe('하루 약 125,000원 쓰면 딱 맞아요 · 4일 남음');
+    expect(guideText(snap({ available: -100, daysLeftInMonth: 4 }))).toBe('이번 달 4일 남음');
+    expect(guideText(snap({ tomorrowStartsNewMonth: true, tomorrowAvailable: 500000 }))).toBe('오늘이 이번 달 마지막 날 · 내일 500,000원으로 시작');
   });
 });
 

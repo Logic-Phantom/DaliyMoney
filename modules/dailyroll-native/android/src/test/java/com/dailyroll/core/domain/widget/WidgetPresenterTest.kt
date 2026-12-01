@@ -2,6 +2,7 @@ package com.dailyroll.core.domain.widget
 
 import com.dailyroll.core.domain.budget.BudgetCalculator
 import com.dailyroll.core.domain.budget.LedgerEvent
+import com.dailyroll.core.domain.budget.MonthlyBudgetSchedule
 import com.dailyroll.core.money.MoneyFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,20 +23,20 @@ class WidgetPresenterTest {
         state: CollectionState = CollectionState.RECENTLY_DETECTED,
         review: Int = 0,
         hide: Boolean = false,
-    ) = WidgetInput(calc.snapshot(date, 12_000, events), state, review, hide, 0, now)
+    ) = WidgetInput(calc.snapshot(date, MonthlyBudgetSchedule.fixed(500_000), events), state, review, hide, 0, now)
 
     @Test fun `정상 상태`() {
         val c = WidgetPresenter.present(input(), zone)
-        assertEquals("지금 쓸 수 있는 금액", c.label)
-        assertEquals("324,000원", c.amountText)
-        assertEquals("이번 달 이월 예산 포함", c.subText)
-        assertEquals("내일 예상 336,000원", c.tomorrowText)
+        assertEquals("이번 달 남은 금액", c.label)
+        assertEquals("500,000원", c.amountText)
+        assertEquals("한 달 500,000원 중", c.subText)
+        assertEquals("하루 약 125,000원 · 4일 남음", c.tomorrowText) // 27~30일
         assertEquals(WidgetTone.GOOD, c.tone)
         assertTrue(c.footerText.contains("09:05"))
     }
 
     @Test fun `예산 초과는 초과액으로 표현`() {
-        val e = listOf(LedgerEvent.purchase(1, now, 328_500))
+        val e = listOf(LedgerEvent.purchase(1, now, 504_500))
         val c = WidgetPresenter.present(input(e), zone)
         assertEquals("예산 초과", c.label)
         assertEquals("4,500원", c.amountText)
@@ -57,22 +58,23 @@ class WidgetPresenterTest {
     }
 
     @Test fun `0원 상태`() {
-        val e = listOf(LedgerEvent.purchase(1, now, 324_000))
+        val e = listOf(LedgerEvent.purchase(1, now, 500_000))
         val c = WidgetPresenter.present(input(e), zone)
         assertEquals("0원", c.amountText)
-        assertEquals("오늘은 남은 예산이 없어요", c.subText)
+        assertEquals("이번 달 예산을 다 썼어요", c.subText)
+        assertEquals("4일 남음", c.tomorrowText)
     }
 
     @Test fun `월말 다음 달 전환 문구`() {
         val c = WidgetPresenter.present(input(date = LocalDate.of(2026, 11, 30)), zone)
-        assertEquals("내일(새 달) 12,000원", c.tomorrowText)
+        assertEquals("내일(새 달) 500,000원으로 시작", c.tomorrowText)
     }
 
     @Test fun `금액 숨기기`() {
         val c = WidgetPresenter.present(input(hide = true), zone)
         assertFalse(c.showAmount)
         assertEquals("열어서 확인", c.amountText)
-        assertFalse(c.contentDescription.contains("324"))
+        assertFalse(c.contentDescription.contains("500"))
     }
 
     @Test fun `초기 설정 전`() {

@@ -85,7 +85,7 @@ export default function Report() {
 
           <Card style={{ marginTop: space.lg, backgroundColor: c.tile }} flat>
             <View style={{ flexDirection: 'row' }}>
-              <Metric label="총 누적 예산" value={won(data.accruedBudget)} />
+              <Metric label="한 달 예산" value={won(data.accruedBudget)} />
               <Metric label={isCurrent ? '남은 예산' : '월말 남은 예산'} value={data.remaining < 0 ? `초과 ${won(-data.remaining)}` : won(data.remaining)} />
             </View>
             <Divider />

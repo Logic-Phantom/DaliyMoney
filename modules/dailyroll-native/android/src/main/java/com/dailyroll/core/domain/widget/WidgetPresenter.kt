@@ -93,17 +93,18 @@ object WidgetPresenter {
             )
         }
 
-        val label = if (s.available < 0) "예산 초과" else "지금 쓸 수 있는 금액"
+        val label = if (s.available < 0) "예산 초과" else "이번 달 남은 금액"
         val amount = if (s.available < 0) MoneyFormatter.won(s.overspent) else MoneyFormatter.won(s.available)
         val sub = alert ?: when {
             s.available < 0 -> "이번 달 예산을 초과했어요"
-            s.available == 0L -> "오늘은 남은 예산이 없어요"
-            else -> "이번 달 이월 예산 포함"
+            s.available == 0L -> "이번 달 예산을 다 썼어요"
+            else -> "한 달 ${MoneyFormatter.won(s.monthAccruedBudget)} 중"
         }
-        val tomorrow = if (s.tomorrowStartsNewMonth) {
-            "내일(새 달) ${MoneyFormatter.signedWon(s.tomorrowAvailable)}"
-        } else {
-            "내일 예상 ${MoneyFormatter.signedWon(s.tomorrowAvailable)}"
+        // 월 예산 방식: 내일 금액 대신 하루 권장 사용액을 보여준다. 말일에는 다음 달 시작 금액.
+        val tomorrow = when {
+            s.tomorrowStartsNewMonth -> "내일(새 달) ${MoneyFormatter.won(s.tomorrowAvailable)}으로 시작"
+            s.available <= 0 -> "${s.daysLeftInMonth}일 남음"
+            else -> "하루 약 ${MoneyFormatter.won(s.dailyGuide)} · ${s.daysLeftInMonth}일 남음"
         }
         val footer = buildString {
             append(

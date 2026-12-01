@@ -6,10 +6,10 @@ import java.time.ZoneId
 
 /** 예산 상태. 화면 전체 배경이 아니라 포인트 색·보조 문구에만 쓴다. */
 enum class BudgetStatus {
-    /** 하루치 예산 이상 남음 */
+    /** 여유 있음 */
     COMFORTABLE,
 
-    /** 0원 이상이지만 하루치 예산 미만 */
+    /** 0원 이상이지만 빠듯함(예산 규칙마다 기준이 다르다: 월 예산은 쓰는 속도, 하루 예산은 하루치 미만) */
     CAUTION,
 
     /** 0원 미만(예산 초과) */
@@ -19,7 +19,7 @@ enum class BudgetStatus {
 data class BudgetSnapshot(
     val date: LocalDate,
     val dailyAllowance: Long,
-    /** 이번 달 1일 ~ date 까지 누적된 기본 예산 */
+    /** 이번 달 예산(월 예산 방식은 그 달 예산 전체, 하루 누적 방식은 date 까지 누적액) */
     val monthAccruedBudget: Long,
     /** 이번 달(date 까지) 원장 budgetImpact 합계 */
     val monthBudgetImpact: Long,
@@ -38,17 +38,21 @@ data class BudgetSnapshot(
     /** date 까지의 전체 금고 잔액(월 무관) */
     val vaultBalance: Long,
     val status: BudgetStatus,
+    /** 오늘을 포함해 이번 달 남은 날 수 */
+    val daysLeftInMonth: Int,
+    /** 하루 권장 사용액 = max(0, 남은 금액) ÷ 남은 날 수(원 단위 내림) */
+    val dailyGuide: Long,
 ) {
     /** 예산 초과액(양수). 초과가 아니면 0 */
     val overspent: Long get() = if (available < 0) -available else 0
 }
 
 /**
- * 월 단위 이월 예산 계산 엔진. Android·DB·UI에 의존하지 않는 순수 Kotlin.
+ * 월 예산 계산 엔진. Android·DB·UI에 의존하지 않는 순수 Kotlin.
  *
- * 정책(MVP):
- * - 매월 1일 누적 예산은 새로 시작한다. 월말 잔액·초과액은 다음 달로 넘어가지 않는다.
- * - 이번 달 미사용 예산은 이번 달 안에서 다음 날로 이월된다.
+ * 정책:
+ * - 기본은 [MonthlyBudgetSchedule]: 매달 1일에 한 달 예산(기본 50만 원) 전체로 시작해 쓴 만큼 뺀다.
+ * - 월말 잔액·초과액은 다음 달로 넘어가지 않는다(남기고 싶으면 금고).
  * - 날짜 판정은 주입된 [zone] 의 현지 날짜 기준(기본 Asia/Seoul).
  */
 class BudgetCalculator(private val zone: ZoneId = SEOUL) {
@@ -105,6 +109,7 @@ class BudgetCalculator(private val zone: ZoneId = SEOUL) {
         val allowance = schedule.amountOn(date)
         val accrued = schedule.accruedInMonth(date)
         val available = accrued - impact
+        val daysLeft = date.lengthOfMonth() - date.dayOfMonth + 1
         return BudgetSnapshot(
             date = date,
             dailyAllowance = allowance,
@@ -120,7 +125,9 @@ class BudgetCalculator(private val zone: ZoneId = SEOUL) {
             monthVaultDeposit = vaultIn,
             monthVaultWithdrawal = vaultOut,
             vaultBalance = vaultBalance,
-            status = statusOf(available, allowance),
+            status = schedule.statusOf(available, date),
+            daysLeftInMonth = daysLeft,
+            dailyGuide = maxOf(0L, available) / daysLeft,
         )
     }
 

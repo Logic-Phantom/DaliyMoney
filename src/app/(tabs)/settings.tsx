@@ -40,7 +40,7 @@ export default function SettingsScreen() {
     try {
       await DailyRoll!.setMonthlyBudget(typedBudget);
       settings.reload();
-      Alert.alert('저장했어요', `한 달 ${won(typedBudget)}으로 오늘부터 적용돼요. 이미 지난 날짜의 예산은 그대로예요.`);
+      Alert.alert('저장했어요', `한 달 예산을 ${won(typedBudget)}으로 바꿨어요.`);
     } catch (e) {
       Alert.alert('한 달 예산', errorMessage(e));
     }
@@ -81,10 +81,10 @@ export default function SettingsScreen() {
           설정
         </Text>
 
-        <Panel title="한 달 예산" subtitle={perDay != null ? `하루 약 ${won(perDay)}씩 쌓여요` : '하루치로 나눠 매일 쌓여요'}>
+        <Panel title="한 달 예산" subtitle={perDay != null ? `하루 평균 약 ${won(perDay)}` : '매달 1일에 이 금액으로 시작해요'}>
           <AmountRow label="매달" value={budget} onChange={setBudget} onSave={saveBudget} />
           <Text style={{ color: c.textSecondary, fontSize: 12, marginTop: space.sm }}>
-            쓰고 남은 금액은 이번 달 안에서 다음 날로 넘어가요. 매달 1일에 새로 시작해요.
+            매달 1일에 이 금액으로 시작해서 카드 결제가 올 때마다 빠져요. 바꾸면 이번 달 남은 금액에 바로 반영돼요.
           </Text>
         </Panel>
 

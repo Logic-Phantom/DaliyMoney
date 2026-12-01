@@ -293,6 +293,8 @@ class DailyRollModule : Module() {
         "monthVaultWithdrawal" to s.monthVaultWithdrawal.toDouble(),
         "vaultBalance" to s.vaultBalance.toDouble(),
         "status" to s.status.name,
+        "daysLeftInMonth" to s.daysLeftInMonth,
+        "dailyGuide" to s.dailyGuide.toDouble(),
     )
 
     private fun rewardMap(r: RewardResult, name: String): Map<String, Any?> = when (r) {

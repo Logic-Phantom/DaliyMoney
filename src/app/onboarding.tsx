@@ -54,13 +54,13 @@ export default function Onboarding() {
               DailyRoll
             </Text>
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700', marginTop: space.sm, textAlign: 'center', lineHeight: 26 }}>
-              카카오뱅크 카드 결제를 자동으로 적고,{'\n'}남은 예산을 다음 날로 넘겨 드려요
+              카카오뱅크 카드 결제를 자동으로 적고,{'\n'}이번 달 남은 예산을 보여 드려요
             </Text>
             <View style={{ height: space.xl }} />
             <Dots count={3} index={0} />
             <View style={{ height: space.xl }} />
             <Body secondary style={{ textAlign: 'center' }}>
-              한 달 예산을 매일 나눠 쌓고, 쓰고 남은 금액은 이번 달 안에서 다음 날로 넘겨 드려요.
+              매달 1일에 50만 원으로 시작해서, 카드로 결제할 때마다 자동으로 빼 드려요.
             </Body>
             <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
               <Chip icon="calendar-outline" text="한 달 50만 원" />

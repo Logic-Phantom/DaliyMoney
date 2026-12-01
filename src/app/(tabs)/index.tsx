@@ -12,7 +12,7 @@ import {
   mainAmount,
   seoulDateTime,
   seoulTime,
-  signedWon,
+  guideText,
   sourceLabel,
   statusMessage,
   transactionAmountText,
@@ -70,6 +70,7 @@ export default function Dashboard() {
             <Text style={{ color: c.onPrimarySoft, fontSize: 13, marginTop: 2 }}>
               {month}월 {day}일 · {main.caption}
             </Text>
+            <Text style={{ color: c.onPrimarySoft, fontSize: 12, marginTop: 2 }}>{guideText(s)}</Text>
           </View>
         </View>
 
@@ -77,9 +78,8 @@ export default function Dashboard() {
         <View style={{ marginTop: -36, marginHorizontal: space.md, backgroundColor: c.surface, borderRadius: radius.lg, padding: space.md, ...softShadow(c) }}>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <StatTile
-              label={s.tomorrowStartsNewMonth ? '내일(새 달)' : '내일 예상'}
-              value={signedWon(s.tomorrowAvailable)}
-              valueColor={s.tomorrowAvailable < 0 ? c.over : undefined}
+              label={s.available > 0 ? `하루 권장 · ${s.daysLeftInMonth}일 남음` : `${s.daysLeftInMonth}일 남음`}
+              value={s.available > 0 ? won(s.dailyGuide) : '—'}
             />
             <StatTile label="금고" value={won(s.vaultBalance)} onPress={() => router.push('/vault')} />
           </View>
@@ -129,7 +129,7 @@ export default function Dashboard() {
 
           <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
             <MiniStat label="이번 달 순 지출" value={won(s.monthNetSpent)} />
-            <MiniStat label="이번 달 쌓인 예산" value={won(s.monthAccruedBudget)} />
+            <MiniStat label="한 달 예산" value={won(s.monthAccruedBudget)} />
             <MiniStat label="오늘 지출" value={won(s.todaySpent)} />
           </View>
         </View>

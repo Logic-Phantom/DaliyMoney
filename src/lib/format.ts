@@ -43,14 +43,16 @@ export function mainAmount(s: Snapshot): MainAmount {
     return { label: '예산 초과', amount: won(s.overspent), caption: '이번 달 예산을 초과했어요' };
   }
   if (s.available === 0) {
-    return { label: '지금 쓸 수 있는 금액', amount: won(0), caption: '오늘은 남은 예산이 없어요' };
+    return { label: '이번 달 남은 금액', amount: won(0), caption: '이번 달 예산을 다 썼어요' };
   }
-  return { label: '지금 쓸 수 있는 금액', amount: won(s.available), caption: '이번 달 이월 예산 포함' };
+  return { label: '이번 달 남은 금액', amount: won(s.available), caption: `한 달 ${won(s.monthAccruedBudget)} 중` };
 }
 
-export function tomorrowText(s: Snapshot): string {
-  const prefix = s.tomorrowStartsNewMonth ? '내일(새 달 시작) 예상 사용 가능액' : '내일 예상 사용 가능액';
-  return `${prefix} ${signedWon(s.tomorrowAvailable)}`;
+/** 하루 권장 사용액 안내(월 예산 방식). 말일에는 다음 달 시작 금액을 알려준다. */
+export function guideText(s: Snapshot): string {
+  if (s.tomorrowStartsNewMonth) return `오늘이 이번 달 마지막 날 · 내일 ${won(s.tomorrowAvailable)}으로 시작`;
+  if (s.available <= 0) return `이번 달 ${s.daysLeftInMonth}일 남음`;
+  return `하루 약 ${won(s.dailyGuide)} 쓰면 딱 맞아요 · ${s.daysLeftInMonth}일 남음`;
 }
 
 /** 소비 습관을 비난하지 않는 상태 문구 */
@@ -60,7 +62,7 @@ export function statusMessage(status: BudgetStatus, collection: CollectionState)
     case 'COMFORTABLE':
       return '이번 달 예산을 잘 지키고 있어요';
     case 'CAUTION':
-      return '남은 예산을 확인해 보세요';
+      return '이번 달은 평소보다 빨리 쓰고 있어요';
     case 'OVER':
       return '이번 달 예산을 초과했어요';
   }
